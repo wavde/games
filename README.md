@@ -90,7 +90,7 @@ Quick games against the clock or the board.
 
 ## Features
 
-- **Daily boards and streaks**: the hub shows how many of today's dailies you've solved, your streak of days in a row, and your recently played games. A filter box (press `/`) finds a game by name or description.
+- **Daily boards and streaks**: solving a daily offers a **share** button that copies a spoiler-free result (game, level, date, time). The slowest generators keep today's board, so coming back is instant. The hub shows how many of today's dailies you've solved, your streak of days in a row, and your recently played games. A filter box (press `/`) finds a game by name or description.
 - **Online two-player, no server**: pick *Online with a friend* in a versus game to get an invite link. Your friend opens it and sends back a reply code, and the two browsers connect directly over WebRTC (`net.js`). The host moves first. Networks that block direct connections can't connect.
 - **Offline and installable**: a service worker (`sw.js`) caches the whole site (~1 MB) on the first visit; after that every game works with no connection, and the manifest makes it installable on phones and desktops.
 - **Help pages**: every game has a `? man` button that opens a Unix-style manual (name, rules, controls, strategy). It opens by itself on a first visit; close it with Esc, `q`, or a tap outside.
@@ -127,7 +127,7 @@ games/
 
 `gamekit.js` holds what the games share:
 
-- **`puzzlePage`**, the page shell for every daily puzzle. It owns the level chips, the daily seed, generating after the first paint (the board is marked `aria-busy` and the status reads *Generating…*), the clock and best time per level, New and Reset, and the win line. A game supplies `generate(level, seed)` and `start(puzzle)` and keeps its own rules, rendering, and undo.
+- **`puzzlePage`**, the page shell for every daily puzzle. It owns the level chips, the daily seed, generating after the first paint (the board is marked `aria-busy` and the status reads *Generating…*), the clock and best time per level, New and Reset, and the win line, plus the share button and (with `cache: true`) keeping today's board in localStorage. A game supplies `generate(level, seed)` and `start(puzzle)` and keeps its own rules, rendering, and undo.
 - A seeded PRNG (mulberry32) and `dailySeed`, `storage(prefix)` for localStorage that never throws, `wireDifficultyChips`, `puzzleClock`, `gridKeys` (keyboard play), and the solved-today, streak, and recently-played records the hub reads.
 - For the digit puzzles: `domainSolver` (bitmask propagation, probing, then search), `latinSquare`, and `numberPad`.
 
@@ -142,7 +142,7 @@ CI (`.github/workflows/checks.yml`) runs all of these on every push and pull req
 | `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 44 pages. |
 | `browser.mjs` | Every page loads without errors, opens its manual, and passes axe-core, fresh and with the manual open. |
 | `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1–7; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
-| `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board. |
+| `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board; every solved daily offers a well-formed share line; cached daily boards come back identical, still solvable, and are dropped the next day. |
 | `online.mjs` | Two browsers connect through the real invite and reply-code flow, play each of the ten online-capable versus games to the end with both boards identical after every move, start a new game, and handle a player leaving. |
 | `offline.mjs` | `sw.js` lists every site file, and with the server stopped the hub and every game still load from the cache. |
 

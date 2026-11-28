@@ -323,6 +323,7 @@
     status: "Each row, column, and region holds 1 to n once.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("jigsaw-sudoku"));

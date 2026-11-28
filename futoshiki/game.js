@@ -326,6 +326,7 @@
     status: "Every row and column holds 1 to n once; obey the signs.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("futoshiki"));

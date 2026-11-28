@@ -238,7 +238,9 @@
   }
 
   // generate() fills in N, K, waypoints and walls, so the shell's puzzle is just a marker.
-  function start() {
+  function start(P, level) {
+    diff = level;
+    ({ N, K, waypoints, walls } = P);
     clear();
     renderShell();
     renderPath();
@@ -434,6 +436,7 @@
     status: STATUS,
     generate: (level, seed) => { diff = level; generate(seed); return { N, K, waypoints, walls }; },
     start,
+    cache: true,
     reset: () => { clear(); renderPath(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("zip"));

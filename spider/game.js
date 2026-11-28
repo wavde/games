@@ -252,6 +252,7 @@
     const s = clock.stop();
     if (dailyDate) Gamekit.markDailySolved("spider", diff, dailyDate);
     statusEl.innerHTML = '<span class="ok">Won in ' + Gamekit.fmtTime(s) + ", " + moves + " moves.</span>";
+    if (dailyDate) Gamekit.shareButton(statusEl, { date: dailyDate });
     render();
   }
 

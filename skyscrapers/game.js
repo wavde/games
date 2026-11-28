@@ -293,6 +293,7 @@
     status: "Each clue counts the towers it sees.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("skyscrapers"));

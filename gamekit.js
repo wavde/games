@@ -348,6 +348,65 @@
     setTimeout(go, 250);
   }
 
+  // Puzzle objects to and from JSON-safe values: plain objects and arrays, typed arrays, Sets,
+  // and Maps. Anything else (functions, class instances) throws, so it is never cached.
+  const TYPED = ["Int8Array", "Uint8Array", "Int16Array", "Uint16Array", "Int32Array", "Uint32Array", "Float64Array"];
+  function pack(v) {
+    if (v === null || typeof v !== "object") {
+      if (typeof v === "function" || typeof v === "symbol" || typeof v === "bigint") throw new Error("can't pack");
+      return v;
+    }
+    if (Array.isArray(v)) return v.map(pack);
+    const t = Object.prototype.toString.call(v).slice(8, -1);
+    if (TYPED.indexOf(t) >= 0) return { $t: t, v: Array.from(v) };
+    if (v instanceof Set) return { $t: "Set", v: Array.from(v, pack) };
+    if (v instanceof Map) return { $t: "Map", v: Array.from(v, ([k, x]) => [pack(k), pack(x)]) };
+    if (Object.getPrototypeOf(v) !== Object.prototype) throw new Error("can't pack");
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = pack(v[k]);
+    return o;
+  }
+  function unpack(v) {
+    if (v === null || typeof v !== "object") return v;
+    if (Array.isArray(v)) return v.map(unpack);
+    if (v.$t === "Set") return new Set(v.v.map(unpack));
+    if (v.$t === "Map") return new Map(v.v.map(([k, x]) => [unpack(k), unpack(x)]));
+    if (v.$t) return new global[v.$t](v.v);
+    const o = {};
+    for (const k of Object.keys(v)) o[k] = unpack(v[k]);
+    return o;
+  }
+
+  // A "share" button after a solved daily: the game, level, date, and result line (no board,
+  // so no spoilers), shared through the system sheet on phones or copied to the clipboard.
+  function shareButton(statusEl, opts) {
+    const name = document.title.split(" · ")[0];
+    const chip = document.querySelector(".chip.active");
+    const text = name + " · daily" + (chip ? " " + chip.textContent.trim().toLowerCase() : "") + " · " + opts.date + "\n" +
+      statusEl.textContent.trim() + "\n" + location.origin + location.pathname;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "btn ghost tool-btn share-btn";
+    b.textContent = "share";
+    b.addEventListener("click", async () => {
+      const said = (t) => { b.textContent = t; setTimeout(() => { b.textContent = "share"; }, 1500); };
+      if (navigator.share && matchMedia("(pointer: coarse)").matches) {
+        try { await navigator.share({ text: text }); return; } catch (e) { if (e && e.name === "AbortError") return; }
+      }
+      try { await navigator.clipboard.writeText(text); said("copied"); }
+      catch (e) {
+        const t = document.createElement("textarea");
+        t.value = text; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select();
+        const ok = document.execCommand("copy");
+        t.remove();
+        said(ok ? "copied" : "copy failed");
+      }
+    });
+    statusEl.append(" ", b);
+    return text;
+  }
+
   // The shared page shell for the daily puzzles. It owns the difficulty chips (#chips), today's
   // seed, generating after a paint with the board (#board) marked aria-busy, the clock and best
   // time per level (#time, #best), New and Reset (#new-btn, optional #reset-btn), and the status line
@@ -361,6 +420,8 @@
   //   reset?(),            clear the player's progress (default: start(P, level) again)
   //   levels?, initial?,   chip values (default easy/medium/hard) and the first-visit level
   //   clock?               false for untimed puzzles
+  //   cache?               true to keep today's daily board in localStorage, for slow generators;
+  //                        start(P) must then rebuild everything from P alone
   // }
   // Returns { level(), win(fmt?), store, daily() }. win stops the clock, records today's daily,
   // and shows fmt(time) (default "Solved in m:ss."); it returns the seconds taken.
@@ -376,6 +437,13 @@
       statusEl.textContent = typeof opts.status === "function" ? opts.status(P) : opts.status;
     }
 
+    function cached(lv, date) {
+      if (!opts.cache) return null;
+      const c = store.getJSON("today:" + lv, null);
+      if (!c || c.date !== date) return null;
+      try { return unpack(c.P); } catch (e) { return null; }
+    }
+
     function load(seed) {
       const mine = ++ticket;
       boardEl.setAttribute("aria-busy", "true");
@@ -384,8 +452,15 @@
         if (mine !== ticket) return;
         const daily = seed === undefined;
         dailyDate = daily ? todayISO() : null;
-        P = daily ? opts.generate(level, dailySeed(opts.id, level), Math.floor(Date.parse(dailyDate) / 864e5))
-          : opts.generate(level, seed);
+        P = daily ? cached(level, dailyDate) : null;
+        if (!P) {
+          performance.mark("puzzle-generate");
+          P = daily ? opts.generate(level, dailySeed(opts.id, level), Math.floor(Date.parse(dailyDate) / 864e5))
+            : opts.generate(level, seed);
+          if (daily && opts.cache) {
+            try { store.setJSON("today:" + level, { date: dailyDate, P: pack(P) }); } catch (e) { /* not cacheable or full */ }
+          }
+        }
         opts.start(P, level);
         boardEl.removeAttribute("aria-busy");
         fresh();
@@ -419,6 +494,7 @@
         const s = clock ? clock.stop() : 0;
         if (dailyDate) markDailySolved(opts.id, level, dailyDate);
         statusEl.innerHTML = '<span class="ok">' + (fmt ? fmt(fmtTime(s)) : "Solved in " + fmtTime(s) + ".") + "</span>";
+        if (dailyDate) shareButton(statusEl, { date: dailyDate });
         return s;
       },
     };
@@ -545,6 +621,9 @@
     puzzleClock,
     afterPaint,
     puzzlePage,
+    shareButton,
+    pack,
+    unpack,
     dailySolved,
     markDailySolved,
     dailyStreak,

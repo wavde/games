@@ -419,6 +419,7 @@
     status: "2 stars per row, column, region.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("star-battle"));

@@ -362,6 +362,7 @@
     status: "Islands match their numbers.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("nurikabe"));

@@ -281,6 +281,7 @@
     const s = clock.stop();
     if (dailyDate) Gamekit.markDailySolved("freecell", "deal", dailyDate);
     statusEl.innerHTML = '<span class="ok">Won deal #' + number + " in " + Gamekit.fmtTime(s) + ", " + moves + " moves.</span>";
+    if (dailyDate) Gamekit.shareButton(statusEl, { date: dailyDate });
     render();
   }
 

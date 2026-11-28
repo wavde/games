@@ -243,6 +243,7 @@ function hookFor(game) {
 const only = process.argv.slice(2);
 const { server, base } = await startServer(hookFor);
 const browser = await launchBrowser();
+await browser.defaultBrowserContext().overridePermissions(base, ["clipboard-read", "clipboard-write", "clipboard-sanitized-write"]);
 const failures = [];
 const tools = { norinori: await import("../tools/norinori.mjs"), lits: await import("../tools/lits.mjs") };
 
@@ -308,6 +309,14 @@ for (const game of Object.keys(PLANS).concat(Object.keys(BANKED))) {
       if (!steps.length) throw new Error("no plan");
       await run(page, steps);
       await page.waitForFunction(() => window.__play.won(), { timeout: 10000 });
+      // A solved daily offers a spoiler-free result to share.
+      if (PLANS[game]?.chip !== false) {
+        await page.waitForSelector("#status .share-btn", { timeout: 2000 }).catch(() => { throw new Error("no share button after the daily"); });
+        await page.click("#status .share-btn");
+        await page.waitForFunction(() => document.querySelector("#status .share-btn")?.textContent === "copied", { timeout: 3000 });
+        const text = await page.evaluate(() => navigator.clipboard.readText().catch(() => ""));
+        if (text && !(new RegExp("daily .*\\d{4}-\\d\\d-\\d\\d\\r?\\n.+\\r?\\n" + base + "/" + game + "/$").test(text))) throw new Error("bad share text " + JSON.stringify(text));
+      }
       done.push(level);
     } catch (e) {
       failures.push(game + " " + level + ": " + e.message.split("\n")[0]);
@@ -328,6 +337,45 @@ for (const game of Object.keys(PLANS).concat(Object.keys(BANKED))) {
   for (const e of errors) failures.push(game + ": page error " + e);
   console.log((done.length === (PLANS[game]?.levels || LEVELS).length && !errors.length ? "ok   " : "FAIL ") + game + " — solved " + (done.join(", ") || "nothing") + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
   await page.close();
+}
+
+// Slow generators keep today's daily board: a reload reuses it (no generating, same board), and
+// a board cached on another day is ignored.
+const CACHED = ["jigsaw-sudoku", "star-battle", "zip", "skyscrapers", "futoshiki", "nurikabe"];
+for (const game of CACHED) {
+  if (only.length && !only.includes(game)) continue;
+  const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), fails = [];
+  await page.setViewport({ width: 460, height: 1400 });
+  await page.evaluateOnNewDocument((g) => localStorage.setItem("man:seen:" + g, "1"), game);
+  const look = async () => {
+    await ready(page);
+    return page.evaluate(() => ({
+      gen: performance.getEntriesByName("puzzle-generate").length,
+      board: document.getElementById("board").innerHTML.replace(/ style="[^"]*"/g, ""),
+    }));
+  };
+  for (const level of LEVELS) {
+    await page.goto(base + "/" + game + "/", { waitUntil: "load" });
+    await page.evaluate((g, l) => { localStorage.setItem(g + ":diff", l); localStorage.removeItem(g + ":today:" + l); }, game, level);
+    await page.reload({ waitUntil: "load" });
+    const a = await look();
+    await page.reload({ waitUntil: "load" });
+    const b = await look();
+    if (!a.gen) fails.push(level + ": first load didn't generate");
+    if (b.gen) fails.push(level + ": reload generated again");
+    if (a.board !== b.board) fails.push(level + ": cached board differs");
+    try {
+      await run(page, (await page.evaluate(() => window.__play.plan())).steps);
+      await page.waitForFunction(() => window.__play.won(), { timeout: 10000 });
+    } catch (e) { fails.push(level + ": cached board not solvable: " + e.message.split("\n")[0]); }
+    await page.evaluate((g, l) => { const k = g + ":today:" + l, c = JSON.parse(localStorage.getItem(k)); c.date = "2000-01-01"; localStorage.setItem(k, JSON.stringify(c)); }, game, level);
+    await page.reload({ waitUntil: "load" });
+    const c = await look();
+    if (!c.gen || c.board !== a.board) fails.push(level + ": stale cache was used");
+  }
+  for (const f of fails) failures.push(game + " cache " + f);
+  console.log((fails.length ? "FAIL " : "ok   ") + game + " — daily cache reused, identical, solvable, stale ignored");
+  await ctx.close();
 }
 
 await browser.close();
