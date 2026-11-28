@@ -54,7 +54,7 @@ const GAMES = {
       const s = JSON.parse(window.__net.state());
       return s.over ? null : { [s.current === 1 ? "host" : "guest"]: '.db-line[data-x="' + s.drawn.indexOf(0) + '"]' };
     },
-    end: /draw 8–8/i, // both sides play the same way: an even split
+    end: /draw 8-8/i, // both sides play the same way: an even split
   },
   // Landing in your store moves again: the mover sows the non-empty pit nearest their store.
   mancala: {
@@ -65,7 +65,7 @@ const GAMES = {
       for (let k = 5; k >= 0; k--) if (s.board[s.current * 7 + k]) return { [s.current ? "guest" : "host"]: '.mc-pit[data-i="' + (s.current * 7 + k) + '"]' };
       return null;
     },
-    end: /draw 24–24/i,
+    end: /draw 24-24/i,
   },
   "tic-tac-toe": {
     state: "JSON.stringify({ board, turn, gameOver })",

@@ -309,7 +309,7 @@
   renderPad();
   const page = Gamekit.puzzlePage({
     id: "mini-sudoku",
-    status: "Fill each row, column, and 2×3 box with 1–6.",
+    status: "Fill each row, column, and 2×3 box with 1-6.",
     generate: (level, seed) => { diff = level; return generate(seed); },
     start,
     reset: () => {

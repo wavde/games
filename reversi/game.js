@@ -216,19 +216,19 @@
     scoreBEl.textContent = nb;
     scoreWEl.textContent = nw;
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0, d: 0 });
-    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L–D " + rec.w + "–" + rec.l + "–" + rec.d;
+    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W-L-D " + rec.w + "-" + rec.l + "-" + rec.d;
     undoBtn.disabled = !history.length || (over && mode !== "local") || mode === "online";
 
     note = note || "";
     if (over) {
       if (mode === "local") {
-        statusEl.innerHTML = nb === nw ? '<span class="hot">Draw ' + nb + '–' + nw + '.</span>'
-          : '<span class="ok">' + (nb > nw ? "Black" : "White") + ' wins ' + Math.max(nb, nw) + '–' + Math.min(nb, nw) + '.</span>';
+        statusEl.innerHTML = nb === nw ? '<span class="hot">Draw ' + nb + '-' + nw + '.</span>'
+          : '<span class="ok">' + (nb > nw ? "Black" : "White") + ' wins ' + Math.max(nb, nw) + '-' + Math.min(nb, nw) + '.</span>';
       } else {
         const h = humanColor(), mine = count(board, h), theirs = count(board, 3 - h);
-        statusEl.innerHTML = mine > theirs ? '<span class="ok">You win ' + mine + '–' + theirs + '.</span>'
-          : mine < theirs ? '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + ' wins ' + theirs + '–' + mine + '.</span>'
-          : '<span class="hot">Draw ' + mine + '–' + theirs + '.</span>';
+        statusEl.innerHTML = mine > theirs ? '<span class="ok">You win ' + mine + '-' + theirs + '.</span>'
+          : mine < theirs ? '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + ' wins ' + theirs + '-' + mine + '.</span>'
+          : '<span class="hot">Draw ' + mine + '-' + theirs + '.</span>';
       }
     } else if (mode === "online") {
       statusEl.textContent = !link.connected() ? "Online: waiting for your friend to join." :
@@ -250,7 +250,7 @@
   });
 
   // Undo back to the most recent position where it was the human's move.
-  // Finished AI games stay final so the win–loss record can't be replayed.
+  // Finished AI games stay final so the win-loss record can't be replayed.
   undoBtn.addEventListener("click", () => {
     if (!history.length || (over && mode !== "local") || mode === "online") return;
     cancelAI();

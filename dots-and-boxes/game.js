@@ -386,19 +386,19 @@
     score1El.textContent = scores[1];
     score2El.textContent = scores[2];
     const rec = store.getJSON(recKey(), { w: 0, l: 0, d: 0 });
-    recordEl.textContent = twoPlayer() ? N + "×" + N : "W–L–D " + rec.w + "–" + rec.l + "–" + rec.d;
+    recordEl.textContent = twoPlayer() ? N + "×" + N : "W-L-D " + rec.w + "-" + rec.l + "-" + rec.d;
     undoBtn.disabled = !history.length || mode === "online" || (over && mode !== "local");
 
     if (over) {
       const a = scores[1], b = scores[2];
       if (mode === "local") {
-        statusEl.innerHTML = a === b ? '<span class="hot">Draw ' + a + '–' + b + '.</span>'
-          : '<span class="ok">' + (a > b ? "P1" : "P2") + ' wins ' + Math.max(a, b) + '–' + Math.min(a, b) + '.</span>';
+        statusEl.innerHTML = a === b ? '<span class="hot">Draw ' + a + '-' + b + '.</span>'
+          : '<span class="ok">' + (a > b ? "P1" : "P2") + ' wins ' + Math.max(a, b) + '-' + Math.min(a, b) + '.</span>';
       } else {
         const h = humanPlayer(), mine = scores[h], theirs = scores[3 - h];
-        statusEl.innerHTML = mine > theirs ? '<span class="ok">You win ' + mine + '–' + theirs + '.</span>'
-          : mine < theirs ? '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + ' wins ' + theirs + '–' + mine + '.</span>'
-          : '<span class="hot">Draw ' + mine + '–' + theirs + '.</span>';
+        statusEl.innerHTML = mine > theirs ? '<span class="ok">You win ' + mine + '-' + theirs + '.</span>'
+          : mine < theirs ? '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + ' wins ' + theirs + '-' + mine + '.</span>'
+          : '<span class="hot">Draw ' + mine + '-' + theirs + '.</span>';
       }
     } else if (mode === "local") {
       statusEl.textContent = (justScored ? "Box! " : "") + nm[current] + " to move.";
@@ -423,7 +423,7 @@
   });
 
   // Undo back to the most recent position where it was the human's move.
-  // Finished AI games stay final so the win–loss record can't be replayed.
+  // Finished AI games stay final so the win-loss record can't be replayed.
   undoBtn.addEventListener("click", () => {
     if (!history.length || mode === "online" || (over && mode !== "local")) return;
     cancelAI();

@@ -136,7 +136,7 @@ const CHECKS = {
       b = t.applyMove(b, m);
       s = 3 - s;
     }
-    return { fails, note: "perft 1–7, AI self-play " + ply + " plies" };
+    return { fails, note: "perft 1-7, AI self-play " + ply + " plies" };
   },
   mancala: () => {
     const t = window.__t, fails = [];
