@@ -5,12 +5,12 @@
 <title>connect-four · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Connect Four — drop checkers, get four in a row. Play vs AI at three depths or locally with a friend.">
+<meta name="description" content="Connect Four: drop checkers and get four in a row. Play vs AI at three depths or locally with a friend.">
 <link rel="canonical" href="https://wavde.github.io/games/connect-four/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/connect-four/">
 <meta property="og:title" content="connect-four · games">
-<meta property="og:description" content="Connect Four — drop checkers, get four in a row. Play vs AI at three depths or locally with a friend.">
+<meta property="og:description" content="Connect Four: drop checkers and get four in a row. Play vs AI at three depths or locally with a friend.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -186,13 +186,13 @@
 
 <template id="man-connect-four">
   <h2>Name</h2>
-  <p>connect-four — be first to connect four checkers in a line.</p>
+  <p>connect-four: be first to connect four checkers in a line.</p>
 
   <h2>Rules</h2>
   <ul>
     <li>Board is 7 columns × 6 rows. Checkers drop from the top and stack from the bottom.</li>
     <li>Players alternate turns. <strong>You</strong> are amber, the <strong>AI</strong> is mint.</li>
-    <li>First to align <strong>four in a row</strong> — horizontally, vertically, or diagonally — wins.</li>
+    <li>First to align <strong>four in a row</strong> (horizontally, vertically, or diagonally) wins.</li>
     <li>If the board fills with no winner, it's a draw.</li>
   </ul>
 
@@ -207,13 +207,13 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — AI searches depth 2 (1 full ply + reply). Beatable by a novice.</li>
-    <li><strong>Medium</strong> — depth 4. Exploits obvious traps.</li>
-    <li><strong>Hard</strong> — depth 6. Uses alpha-beta pruning and center-weighted evaluation. Tough.</li>
+    <li><strong>Easy</strong>: AI searches depth 2 (1 full ply + reply). Beatable by a novice.</li>
+    <li><strong>Medium</strong>: depth 4. Exploits obvious traps.</li>
+    <li><strong>Hard</strong>: depth 6. Uses alpha-beta pruning and center-weighted evaluation. Tough.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Control the center column first — a checker there belongs to four winning lines. Watch for "odd threats" on row 1, 3, 5 if you move first.</p>
+  <p class="muted">Control the center column first. A checker there belongs to four winning lines. Watch for "odd threats" on row 1, 3, 5 if you move first.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

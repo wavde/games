@@ -5,12 +5,12 @@
 <title>queens · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Queens — place one queen per row, column, and colored region. No two queens may touch.">
+<meta name="description" content="Queens: place one queen per row, column, and colored region. No two queens may touch.">
 <link rel="canonical" href="https://wavde.github.io/games/queens/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/queens/">
 <meta property="og:title" content="queens · games">
-<meta property="og:description" content="Queens — place one queen per row, column, and colored region. No two queens may touch.">
+<meta property="og:description" content="Queens: place one queen per row, column, and colored region. No two queens may touch.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -37,7 +37,7 @@
     border: none;
     border-radius: 10px;
   }
-  /* Rich region colours — vibrant on dark, each cell lightly saturated */
+  /* Rich region colours: vibrant on dark, each cell lightly saturated */
   body.g-queens .panel .qn-cell.r0 { background: var(--q-rose); }
   body.g-queens .panel .qn-cell.r1 { background: var(--q-peach); }
   body.g-queens .panel .qn-cell.r2 { background: var(--q-gold); }
@@ -53,7 +53,7 @@
     filter: drop-shadow(0 1px 1px rgba(255,255,255,0.35));
   }
   body.g-queens .panel .qn-cell.err .qq { color: #fff; filter: drop-shadow(0 0 4px rgba(255,60,60,0.8)); }
-  /* Region boundaries — subtle dark lines between coloured zones */
+  /* Region boundaries: subtle dark lines between coloured zones */
   body.g-queens .panel .qn-cell.br-t { border-top:    2.5px solid rgba(0,0,0,0.3); }
   body.g-queens .panel .qn-cell.br-b { border-bottom: 2.5px solid rgba(0,0,0,0.3); }
   body.g-queens .panel .qn-cell.br-l { border-left:   2.5px solid rgba(0,0,0,0.3); }
@@ -96,7 +96,7 @@
   }
   .qn-cell.err .qq { color: var(--danger); filter: none; }
 
-  /* Win animation — golden blinking queens */
+  /* Win animation: golden blinking queens */
   @keyframes golden-blink {
     0%, 100% { color: #ffd700; filter: drop-shadow(0 0 6px #ffd700); }
     50% { color: #ffaa00; filter: drop-shadow(0 0 12px #ffaa00) drop-shadow(0 0 20px rgba(255,170,0,0.4)); }
@@ -107,7 +107,7 @@
     -webkit-text-stroke: 0.5px rgba(0,0,0,0.3);
   }
 
-  /* Region colors — high-contrast, widely spaced hues */
+  /* Region colors: high-contrast, widely spaced hues */
   .qn-cell.r0 { background: #e74c3c; }
   .qn-cell.r1 { background: #3498db; }
   .qn-cell.r2 { background: #2ecc71; }
@@ -135,7 +135,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status">One queen per row, column, and color.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="queens" data-man-title="QUEENS(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -159,13 +159,13 @@
 
 <template id="man-queens">
   <h2>Name</h2>
-  <p>queens — the LinkedIn-style non-attacking queen puzzle.</p>
+  <p>queens: the LinkedIn-style non-attacking queen puzzle.</p>
 
   <h2>Rules</h2>
   <ul>
     <li>Place exactly <strong>N queens</strong> on an N×N grid, where N matches the board size.</li>
     <li>Exactly <strong>one queen per row</strong>, <strong>one per column</strong>, and <strong>one per colored region</strong>.</li>
-    <li>No two queens may touch — not even diagonally. If they share an edge or a corner, it's a conflict.</li>
+    <li>No two queens may touch, not even diagonally. If they share an edge or a corner, it's a conflict.</li>
   </ul>
 
   <h2>Controls</h2>
@@ -179,12 +179,12 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 6×6. <strong>Medium</strong> — 7×7. <strong>Hard</strong> — 8×8.</li>
+    <li><strong>Easy</strong>: 6×6. <strong>Medium</strong>: 7×7. <strong>Hard</strong>: 8×8.</li>
     <li>Every puzzle has exactly one solution.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Start with small regions — a 1-cell region forces its queen. Use the "no touching" rule to eliminate neighboring cells in adjacent regions.</p>
+  <p class="muted">Start with small regions: a 1-cell region forces its queen. Use the "no touching" rule to eliminate neighboring cells in adjacent regions.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

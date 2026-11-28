@@ -5,12 +5,12 @@
 <title>code-breaker · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Code Breaker — crack the hidden color code using exact and partial-match clues.">
+<meta name="description" content="Code Breaker: crack the hidden color code using exact and partial-match clues.">
 <link rel="canonical" href="https://wavde.github.io/games/code-breaker/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/code-breaker/">
 <meta property="og:title" content="code-breaker · games">
-<meta property="og:description" content="Code Breaker — crack the hidden color code using exact and partial-match clues.">
+<meta property="og:description" content="Code Breaker: crack the hidden color code using exact and partial-match clues.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -97,7 +97,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">Crack the code.</p>
-      <p class="status">Guess: <span id="turn">1</span>/<span id="max">10</span> · Best: <span id="best">—</span></p>
+      <p class="status">Guess: <span id="turn">1</span>/<span id="max">10</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="code-breaker" data-man-title="CODE-BREAKER(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -121,15 +121,15 @@
 
 <template id="man-code-breaker">
   <h2>Name</h2>
-  <p>code-breaker — crack the hidden color code.</p>
+  <p>code-breaker: crack the hidden color code.</p>
 
   <h2>Rules</h2>
   <ul>
     <li>A secret code of colored pegs is hidden at the top. Colors may repeat.</li>
     <li>Fill a row and submit it as a guess. Each guess gets clue dots:
       <ul>
-        <li><strong>Solid dot</strong> — a peg is the right color in the right spot.</li>
-        <li><strong>Ring</strong> — a peg is the right color in the wrong spot.</li>
+        <li><strong>Solid dot</strong>: a peg is the right color in the right spot.</li>
+        <li><strong>Ring</strong>: a peg is the right color in the wrong spot.</li>
       </ul>
     </li>
     <li>Dots don't tell you <em>which</em> pegs they refer to.</li>
@@ -146,9 +146,9 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 4 pegs, 6 colors, 10 guesses.</li>
-    <li><strong>Medium</strong> — 4 pegs, 6 colors, 8 guesses.</li>
-    <li><strong>Hard</strong> — 5 pegs, 8 colors, 10 guesses.</li>
+    <li><strong>Easy</strong>: 4 pegs, 6 colors, 10 guesses.</li>
+    <li><strong>Medium</strong>: 4 pegs, 6 colors, 8 guesses.</li>
+    <li><strong>Hard</strong>: 5 pegs, 8 colors, 10 guesses.</li>
   </ul>
 
   <h2>Strategy</h2>

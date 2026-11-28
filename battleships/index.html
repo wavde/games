@@ -5,12 +5,12 @@
 <title>battleships · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Battleships — hunt the AI's hidden fleet before it sinks yours. Three AI levels, from hunt-and-target to a probability heat-map.">
+<meta name="description" content="Battleships: hunt the AI's hidden fleet before it sinks yours. Three AI levels, from hunt-and-target to a probability heat-map.">
 <link rel="canonical" href="https://wavde.github.io/games/battleships/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/battleships/">
 <meta property="og:title" content="battleships · games">
-<meta property="og:description" content="Battleships — hunt the AI's hidden fleet before it sinks yours. Three AI levels, from hunt-and-target to a probability heat-map.">
+<meta property="og:description" content="Battleships: hunt the AI's hidden fleet before it sinks yours. Three AI levels, from hunt-and-target to a probability heat-map.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -87,7 +87,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">Fire at the enemy grid.</p>
-      <p class="status">Shots: <span id="shots">0</span> · <span id="record">W–L 0–0</span> · Best: <span id="best">—</span></p>
+      <p class="status">Shots: <span id="shots">0</span> · <span id="record">W–L 0–0</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="battleships" data-man-title="BATTLESHIPS(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -114,7 +114,7 @@
 
 <template id="man-battleships">
   <h2>Name</h2>
-  <p>battleships — find and sink the hidden enemy fleet.</p>
+  <p>battleships: find and sink the hidden enemy fleet.</p>
 
   <h2>Rules</h2>
   <ul>
@@ -126,16 +126,16 @@
   <h2>Controls</h2>
   <ul>
     <li><strong>Tap</strong> a square in <em>Enemy waters</em> to fire. Small dots are misses, red is a hit, dark red is sunk. The last shot on each grid is outlined.</li>
-    <li>Your fleet is dealt at random — <code>⇄ shuffle fleet</code> re-deals it until you fire your first shot.</li>
+    <li>Your fleet is dealt at random, and <code>⇄ shuffle fleet</code> re-deals it until you fire your first shot.</li>
     <li>Your win–loss record and fewest shots to win are kept per AI level on this device.</li>
     <li><strong>Keyboard</strong>: Tab to the enemy grid, arrow keys move, Enter or Space fires.</li>
   </ul>
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — fires at random until it hits, then tries the squares around the hit.</li>
-    <li><strong>Medium</strong> — searches a checkerboard pattern and follows a line of hits to its end.</li>
-    <li><strong>Hard</strong> — counts every way the remaining ships could still fit and fires where a ship is most likely.</li>
+    <li><strong>Easy</strong> fires at random until it hits, then tries the squares around the hit.</li>
+    <li><strong>Medium</strong> searches a checkerboard pattern and follows a line of hits to its end.</li>
+    <li><strong>Hard</strong> counts every way the remaining ships could still fit and fires where a ship is most likely.</li>
   </ul>
 
   <h2>Strategy</h2>

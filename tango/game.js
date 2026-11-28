@@ -242,7 +242,7 @@
       boardEl.appendChild(el);
       cellEls.push(el);
     }
-    // Edges overlay — positioned absolutely within board
+    // Edges overlay, positioned absolutely within board
     // Compute cell positions after layout paints; do it async with rAF.
     requestAnimationFrame(() => positionEdges());
   }
@@ -300,7 +300,7 @@
     for (let i = 0; i < N * N; i++) if (grid[i] === EMPTY) return;
     const bad = violations(grid, edges);
     if (bad.size > 0) {
-      statusEl.innerHTML = '<span class="bad">Not quite — fix highlighted cells.</span>';
+      statusEl.innerHTML = '<span class="bad">Not quite. Fix the highlighted cells.</span>';
       return;
     }
     won = true;

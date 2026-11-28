@@ -216,7 +216,7 @@
     del.setAttribute("aria-label", "Erase");
     del.addEventListener("click", () => onDigit(0));
     padEl.appendChild(del);
-    // Pencil toggle goes in toolbar area too — add as extra row via CSS grid column span
+    // Pencil toggle goes in toolbar area too; add as extra row via CSS grid column span
     // Put pencil as separate row
     const penWrap = document.createElement("div");
     penWrap.style.gridColumn = "1 / -1";
@@ -266,7 +266,7 @@
     for (let i = 0; i < N * N; i++) if (!grid[i]) return;
     // Validate
     for (let i = 0; i < N * N; i++) if (isConflict(i)) {
-      statusEl.innerHTML = '<span class="bad">Not quite — fix conflicts.</span>';
+      statusEl.innerHTML = '<span class="bad">Not quite. Fix the conflicts.</span>';
       return;
     }
     won = true;

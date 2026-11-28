@@ -74,7 +74,7 @@ const GAMES = {
   },
   chess: {
     state: "JSON.stringify({ board: state.board, turn: state.turn, over })",
-    // Fool's mate: 1. f3 e5 2. g4 Qh4# — each move taps the piece, then its destination.
+    // Fool's mate: 1. f3 e5 2. g4 Qh4#. Each move taps the piece, then its destination.
     moves: [["f2, white pawn", "f3"], ["e7, black pawn", "e5"], ["g2, white pawn", "g4"], ["d8, black queen", "h4"]]
       .map((m) => m.map((label) => '#board [aria-label="' + label + '"]')),
     end: /checkmate.*win/i,
@@ -153,7 +153,7 @@ for (const [game, cfg] of Object.entries(GAMES)) {
     step = "leave";
     await guest.close();
     await until(host, () => document.getElementById("mode").value === "local", undefined, 15000);
-    console.log("ok   " + game + " — connected, " + k + " moves in sync, new game, leave (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
+    console.log("ok   " + game + ": connected, " + k + " moves in sync, new game, leave (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
   } catch (e) {
     failures.push(game + ": " + e.message.split("\n")[0]);
     console.log("FAIL " + game);

@@ -35,7 +35,7 @@
     for (let r=0;r<N;r++) for (let c=0;c<N;c++) maxTile = Math.max(maxTile, grid[r][c]);
     const top = store.getInt('top', 0);
     if (maxTile > top) store.set('top', maxTile);
-    document.getElementById('top').textContent = Math.max(top, maxTile) || '—';
+    document.getElementById('top').textContent = Math.max(top, maxTile) || '-';
     if (maxTile >= 2048 && !won) { won = true; statusEl.innerHTML = '<span class="ok">You made 2048! Keep going.</span>'; }
   }
 

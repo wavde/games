@@ -122,7 +122,7 @@
   function updateStatus() {
     movesEl.textContent = moves;
     const best = store.getInt("best:" + diff, null);
-    bestEl.textContent = best === null ? "—" : best;
+    bestEl.textContent = best === null ? "-" : best;
     undoBtn.disabled = history.length === 0;
     if (!won) statusEl.textContent = tilesHome();
   }

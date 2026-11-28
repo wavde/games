@@ -5,12 +5,12 @@
 <title>patches · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Patches — partition the grid into rectangles, each containing exactly one clue whose number equals the rectangle's area.">
+<meta name="description" content="Patches: partition the grid into rectangles, each containing exactly one clue whose number equals the rectangle's area.">
 <link rel="canonical" href="https://wavde.github.io/games/patches/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/patches/">
 <meta property="og:title" content="patches · games">
-<meta property="og:description" content="Patches — partition the grid into rectangles, each containing exactly one clue whose number equals the rectangle's area.">
+<meta property="og:description" content="Patches: partition the grid into rectangles, each containing exactly one clue whose number equals the rectangle's area.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -81,8 +81,8 @@
   </div>
   <div class="panel">
     <div class="row">
-      <p class="status" id="status">Draw rectangles — each clue's number = its rectangle's area.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status" id="status">Draw rectangles: each clue's number = its rectangle's area.</p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="patches" data-man-title="PATCHES(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -105,7 +105,7 @@
 
 <template id="man-patches">
   <h2>Name</h2>
-  <p>patches — sew the grid into rectangles.</p>
+  <p>patches: sew the grid into rectangles.</p>
 
   <h2>Rules</h2>
   <ul>
@@ -124,12 +124,12 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 5×5. <strong>Medium</strong> — 6×6. <strong>Hard</strong> — 7×7.</li>
+    <li><strong>Easy</strong>: 5×5. <strong>Medium</strong>: 6×6. <strong>Hard</strong>: 7×7.</li>
     <li>Every puzzle has exactly one solution.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Start with clues that have only one possible rectangle shape — small numbers in a corner, or primes. Use those to lock in walls that constrain the rest.</p>
+  <p class="muted">Start with clues that have only one possible rectangle shape (small numbers in a corner, or primes). Use those to lock in walls that constrain the rest.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

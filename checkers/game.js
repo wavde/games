@@ -435,10 +435,10 @@
     const mustJump = legal.length && legal[0].caps.length > 0;
     if (over) {
       const loser = NAMES[3 - result.winner];
-      if (!result.winner) statusEl.innerHTML = '<span class="hot">Draw — 40 moves each without a capture or advance.</span>';
-      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[result.winner] + " wins — " + loser + " has no moves.</span>";
-      else if (result.winner === humanColor()) statusEl.innerHTML = '<span class="ok">You win — ' + (mode === "online" ? "your friend has" : "the AI has") + " no moves.</span>";
-      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + " — you have no moves.</span>";
+      if (!result.winner) statusEl.innerHTML = '<span class="hot">Draw: 40 moves each without a capture or advance.</span>';
+      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[result.winner] + " wins. " + loser + " has no moves.</span>";
+      else if (result.winner === humanColor()) statusEl.innerHTML = '<span class="ok">You win: ' + (mode === "online" ? "your friend has" : "the AI has") + " no moves.</span>";
+      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + ": you have no moves.</span>";
     } else if (sel && sel.length > 1) {
       statusEl.textContent = "Keep jumping.";
     } else if (mode === "online") {
@@ -447,7 +447,7 @@
     } else if (mode === "local") {
       statusEl.textContent = NAMES[current] + " to move." + (mustJump ? " Must jump." : "");
     } else {
-      statusEl.textContent = human ? (mustJump ? "Your move — you must jump." : "Your move.") : "AI thinking…";
+      statusEl.textContent = human ? (mustJump ? "Your move. You must jump." : "Your move.") : "AI thinking…";
     }
   }
 
@@ -511,7 +511,7 @@
         const path = Array.isArray(msg.path) ? msg.path.join() : "";
         const m = current !== humanColor() && legal.find((x) => x.path.join() === path);
         if (m) play(m);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

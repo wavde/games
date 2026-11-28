@@ -215,7 +215,7 @@
     moves++;
     picked = null;
     if (won(S)) { win(); return; }
-    statusEl.textContent = S.done.length > runs ? "Run complete — " + S.done.length + " of 8." : STATUS;
+    statusEl.textContent = S.done.length > runs ? "Run complete: " + S.done.length + " of 8." : STATUS;
     render();
   }
 

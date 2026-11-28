@@ -480,7 +480,7 @@
         newGame();
       } else if (msg.t === "move" && !over && current !== humanPlayer()) {
         if (Number.isInteger(msg.x) && msg.x >= 0 && msg.x < L && !drawn[msg.x]) play(msg.x);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

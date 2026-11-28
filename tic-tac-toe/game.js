@@ -216,7 +216,7 @@
       else if (msg.t === "move") {
         const i = msg.i;
         if (!gameOver && turn !== human && Number.isInteger(i) && i >= 0 && i < 9 && !board[i]) place(i);
-        else setStatus("Out of sync — press new game.");
+        else setStatus("Out of sync. Press new game.");
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

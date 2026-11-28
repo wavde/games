@@ -131,7 +131,7 @@
     playBtn.textContent = "▶ again";
     statusEl.innerHTML = ev === "won"
       ? '<span class="ok">You filled the board! Score ' + g.score + ".</span>"
-      : '<span class="bad">Game over — score ' + g.score + (record ? ", a new best!" : ".") + "</span>";
+      : '<span class="bad">Game over. Score ' + g.score + (record ? ", a new best!" : ".") + "</span>";
   }
 
   function turn(dir) {

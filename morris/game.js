@@ -371,10 +371,10 @@
     if (over) {
       const why = result.why === "pieces" ? " is down to two pieces." : " has no move.";
       const loser = NAMES[3 - result.winner], them = mode === "online" ? "your friend" : "the AI";
-      if (!result.winner) statusEl.innerHTML = '<span class="hot">Draw — ' + DRAW_PLIES / 2 + " moves each without a capture.</span>";
-      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[result.winner] + " wins — " + loser + why + "</span>";
-      else if (result.winner === humanColor()) statusEl.innerHTML = '<span class="ok">You win — ' + them + why + "</span>";
-      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + " — you" + (result.why === "pieces" ? " are down to two pieces." : " have no move.") + "</span>";
+      if (!result.winner) statusEl.innerHTML = '<span class="hot">Draw: ' + DRAW_PLIES / 2 + " moves each without a capture.</span>";
+      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[result.winner] + " wins. " + loser + why + "</span>";
+      else if (result.winner === humanColor()) statusEl.innerHTML = '<span class="ok">You win: ' + them + why + "</span>";
+      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + ". You" + (result.why === "pieces" ? " are down to two pieces." : " have no move.") + "</span>";
       return;
     }
     if (mode === "online" && !link.connected()) { statusEl.textContent = "Online: waiting for your friend to join."; return; }
@@ -383,7 +383,7 @@
     if (!isHumanTurn()) statusEl.textContent = "AI thinking…";
     else if (pending) statusEl.textContent = "Mill! " + (mode === "local" ? NAMES[S.turn] + ": take" : "Take") + " a " + NAMES[3 - S.turn].toLowerCase() + " piece.";
     else if (placing) statusEl.textContent = who + (mode === "local" ? " places" : ": place") + " a piece (" + S.hand[S.turn] + " left).";
-    else if (onBoard(S, S.turn) === 3) statusEl.textContent = who + (mode === "local" ? " flies" : ": fly") + " — three pieces left, any empty point.";
+    else if (onBoard(S, S.turn) === 3) statusEl.textContent = who + (mode === "local" ? " flies" : ": fly") + " (three pieces left, any empty point).";
     else statusEl.textContent = sel < 0 ? who + (mode === "local" ? " moves" : ": move") + " a piece along a line." : "Now pick where it goes.";
   }
 
@@ -446,7 +446,7 @@
       if (msg.t === "new") newGame();
       else if ((msg.t === "move" || msg.t === "take") && !over && S.turn !== humanColor()) {
         const ok = msg.t === "move" ? !pending && step(msg.from, msg.to) : take(msg.i);
-        if (!ok) statusEl.textContent = "Out of sync — press new game.";
+        if (!ok) statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

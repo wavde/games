@@ -524,7 +524,7 @@ for (const [game, check, args] of PLAN) {
   const t0 = Date.now();
   const { fails, note } = await page.evaluate(CHECKS[check], ...args);
   for (const f of fails) failures.push(game + ": " + f);
-  console.log((fails.length ? "FAIL " : "ok   ") + game + " — " + note + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
+  console.log((fails.length ? "FAIL " : "ok   ") + game + ": " + note + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
   await page.close();
 }
 
@@ -551,7 +551,7 @@ for (const [game, global] of [["norinori", "NORINORI_PUZZLES"], ["lits", "LITS_P
     }
   }
   for (const f of fails) failures.push(game + " bank: " + f);
-  console.log((fails.length ? "FAIL " : "ok   ") + game + " bank — " + count + " boards (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
+  console.log((fails.length ? "FAIL " : "ok   ") + game + " bank: " + count + " boards (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
 }
 if (failures.length) {
   console.error("\n" + failures.length + " failure(s):\n" + failures.join("\n"));

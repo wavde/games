@@ -241,7 +241,7 @@
     const name = current === BLACK ? "Black" : "White";
     if (over) {
       const winner = winLine.length ? board[winLine[0]] : 0;
-      if (!winner) statusEl.innerHTML = '<span class="hot">Board full — draw.</span>';
+      if (!winner) statusEl.innerHTML = '<span class="hot">Board full: draw.</span>';
       else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + (winner === BLACK ? "Black" : "White") + ' wins.</span>';
       else statusEl.innerHTML = winner === humanColor() ? '<span class="ok">You win.</span>'
         : '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + ' wins.</span>';
@@ -304,7 +304,7 @@
       else if (msg.t === "move" && !over) {
         const i = msg.i;
         if (current !== humanColor() && Number.isInteger(i) && i >= 0 && i < N * N && !board[i]) play(i);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

@@ -32,7 +32,7 @@
 
   function showStats() {
     const best = store.getInt('best:' + diff, null);
-    document.getElementById('best').textContent = best === null ? '—' : fmt(best);
+    document.getElementById('best').textContent = best === null ? '-' : fmt(best);
     const rec = getRecord();
     document.getElementById('record').textContent = rec.won + '/' + rec.played;
   }
@@ -168,7 +168,7 @@
     render(); updateHud();
   }
 
-  // Delegated events on the board — single set of listeners, no leaks.
+  // Delegated events on the board: a single set of listeners, no leaks.
   const boardEl = document.getElementById('board');
   let pressTimer = null, longPressed = false;
   function cellAt(target) {

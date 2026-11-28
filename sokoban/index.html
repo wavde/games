@@ -5,12 +5,12 @@
 <title>sokoban · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Sokoban — push every box onto a goal. Generated, solver-checked rooms with a par push count; daily puzzle and three difficulties.">
+<meta name="description" content="Sokoban: push every box onto a goal. Generated, solver-checked rooms with a par push count; daily puzzle and three difficulties.">
 <link rel="canonical" href="https://wavde.github.io/games/sokoban/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/sokoban/">
 <meta property="og:title" content="sokoban · games">
-<meta property="og:description" content="Sokoban — push every box onto a goal. Generated, solver-checked rooms with a par push count; daily puzzle and three difficulties.">
+<meta property="og:description" content="Sokoban: push every box onto a goal. Generated, solver-checked rooms with a par push count; daily puzzle and three difficulties.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -74,7 +74,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">Push every box onto a goal.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="sokoban" data-man-title="SOKOBAN(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -87,7 +87,7 @@
       </div>
       <button id="new-btn" class="btn ghost tool-btn" type="button"><span class="glyph">↻</span> new</button>
     </div>
-    <p class="sk-meta"><span id="moves">0 moves, 0 pushes</span> · par <span id="par">—</span> pushes</p>
+    <p class="sk-meta"><span id="moves">0 moves, 0 pushes</span> · par <span id="par">-</span> pushes</p>
     <div class="sk-board" id="board" role="img" aria-label="Sokoban room"></div>
     <div class="toolbar">
       <button class="btn ghost tool-btn" id="undo-btn" type="button"><span class="glyph">↶</span> undo</button>
@@ -98,25 +98,25 @@
 
 <template id="man-sokoban">
   <h2>Name</h2>
-  <p>sokoban — "warehouse keeper": push the boxes into place.</p>
+  <p>sokoban ("warehouse keeper"): push the boxes into place.</p>
 
   <h2>Rules</h2>
   <ul>
-    <li>Walk around the room and <strong>push</strong> boxes onto the goal rings — one box per goal.</li>
+    <li>Walk around the room and <strong>push</strong> boxes onto the goal rings, one box per goal.</li>
     <li>You can only push, never pull, and only one box at a time. Boxes can't go through walls or other boxes.</li>
-    <li>A box pushed into a corner (or flat against a wall with no goal along it) is stuck for good — undo is your friend.</li>
+    <li>A box pushed into a corner (or flat against a wall with no goal along it) is stuck for good, so undo is your friend.</li>
   </ul>
 
   <h2>Controls</h2>
   <ul>
     <li><strong>Arrow keys</strong> or <span class="kbd">W</span><span class="kbd">A</span><span class="kbd">S</span><span class="kbd">D</span> step and push; <span class="kbd">U</span> or <span class="kbd">Z</span> undoes.</li>
     <li><strong>Swipe</strong> on the room to step. <strong>Tap</strong> a box next to you to push it, or tap any floor you can reach to walk there.</li>
-    <li><code>↶ undo</code> takes back one step (or one walk); <code>↻ restart</code> puts the room back; <code>↻ new</code> rolls a fresh room — the daily room loads by default.</li>
+    <li><code>↶ undo</code> takes back one step (or one walk); <code>↻ restart</code> puts the room back; <code>↻ new</code> rolls a fresh room. The daily room loads by default.</li>
   </ul>
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 2 boxes. <strong>Medium</strong> — 3 boxes. <strong>Hard</strong> — 4 boxes in a larger room.</li>
+    <li><strong>Easy</strong>: 2 boxes. <strong>Medium</strong>: 3 boxes. <strong>Hard</strong>: 4 boxes in a larger room.</li>
     <li>Every room is generated backwards from the solved position, so it's always solvable. <strong>Par</strong> is the fewest pushes possible, found by a solver.</li>
   </ul>
 

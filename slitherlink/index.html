@@ -5,12 +5,12 @@
 <title>slitherlink · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Slitherlink — draw one closed loop so each number counts its sides. Daily puzzle, three difficulties, every puzzle has a unique answer.">
+<meta name="description" content="Slitherlink: draw one closed loop so each number counts its sides. Daily puzzle, three difficulties, every puzzle has a unique answer.">
 <link rel="canonical" href="https://wavde.github.io/games/slitherlink/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/slitherlink/">
 <meta property="og:title" content="slitherlink · games">
-<meta property="og:description" content="Slitherlink — draw one closed loop so each number counts its sides. Daily puzzle, three difficulties, every puzzle has a unique answer.">
+<meta property="og:description" content="Slitherlink: draw one closed loop so each number counts its sides. Daily puzzle, three difficulties, every puzzle has a unique answer.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -91,7 +91,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">Draw one closed loop.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="slitherlink" data-man-title="SLITHERLINK(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -114,7 +114,7 @@
 
 <template id="man-slitherlink">
   <h2>Name</h2>
-  <p>slitherlink — draw a single loop through the dots (also called <em>Loop the Loop</em>).</p>
+  <p>slitherlink: draw a single loop through the dots (also called <em>Loop the Loop</em>).</p>
 
   <h2>Rules</h2>
   <ul>
@@ -134,12 +134,12 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 6×6, solvable with direct rules alone. <strong>Medium</strong> — 7×7, needs some look-ahead ("if a line went here…"). <strong>Hard</strong> — 8×8, fewer clues, deeper look-ahead.</li>
+    <li><strong>Easy</strong>: 6×6, solvable with direct rules alone. <strong>Medium</strong>: 7×7, needs some look-ahead ("if a line went here…"). <strong>Hard</strong>: 8×8, fewer clues, deeper look-ahead.</li>
     <li>Every puzzle has exactly one solution.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Start with 0s: × all four sides. Every dot has 0 or 2 lines — a dot with one line and one free side must continue there. Two 3s side by side share the line between them plus their outer sides. A 3 in a corner uses both corner sides. Never close a small loop while other numbers still need lines.</p>
+  <p class="muted">Start with 0s: × all four sides. Every dot has 0 or 2 lines, so a dot with one line and one free side must continue there. Two 3s side by side share the line between them plus their outer sides. A 3 in a corner uses both corner sides. Never close a small loop while other numbers still need lines.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

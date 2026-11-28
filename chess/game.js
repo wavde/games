@@ -5,7 +5,7 @@
   // Board: 8x8 array. Pieces: {type:'p|n|b|r|q|k', color:'w|b'} or null.
   // Supports: basic moves, captures, castling, en passant, pawn auto-promote to queen.
 
-  /* Use filled glyphs for both sides — styled via CSS for a chess.com-like look */
+  /* Use filled glyphs for both sides, styled via CSS for a chess.com-like look */
   const GLYPH = { w:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'}, b:{k:'♚',q:'♛',r:'♜',b:'♝',n:'♞',p:'♟'} };
   const VAL = { p:100, n:320, b:330, r:500, q:900, k:20000 };
 
@@ -393,7 +393,7 @@
       el.appendChild(d);
     }
     if (over) return; // keep the result showing
-    statusEl.textContent = turnStatus() + (inCheck(state, state.turn) ? ' — check!' : '');
+    statusEl.textContent = turnStatus() + (inCheck(state, state.turn) ? ' Check!' : '');
   }
 
   // Plays a legal move for the side to move (a local tap or the friend's move online).
@@ -507,15 +507,15 @@
   function checkEnd() {
     const moves = allLegal(state, state.turn);
     if (moves.length === 0) {
-      if (!inCheck(state, state.turn)) finish('Stalemate — draw.', 'd');
-      else if (mode === 'local') finish(`Checkmate — ${COLOR[opp(state.turn)]} wins.`, 'w');
-      else if (mode === 'online') finish(state.turn === humanColor ? 'Checkmate — Your friend wins.' : 'Checkmate — You win.', state.turn === humanColor ? 'l' : 'w');
-      else finish(`Checkmate — ${COLOR[opp(state.turn)]} wins.`, state.turn === humanColor ? 'l' : 'w');
+      if (!inCheck(state, state.turn)) finish('Stalemate: draw.', 'd');
+      else if (mode === 'local') finish(`Checkmate. ${COLOR[opp(state.turn)]} wins.`, 'w');
+      else if (mode === 'online') finish(state.turn === humanColor ? 'Checkmate. Your friend wins.' : 'Checkmate. You win.', state.turn === humanColor ? 'l' : 'w');
+      else finish(`Checkmate. ${COLOR[opp(state.turn)]} wins.`, state.turn === humanColor ? 'l' : 'w');
       return true;
     }
-    if (state.halfmove >= 100) { finish('Draw — 50-move rule.', 'd'); return true; }
-    if (threefold(state)) { finish('Draw — threefold repetition.', 'd'); return true; }
-    if (insufficientMaterial(state)) { finish('Draw — insufficient material.', 'd'); return true; }
+    if (state.halfmove >= 100) { finish('Draw by the 50-move rule.', 'd'); return true; }
+    if (threefold(state)) { finish('Draw by threefold repetition.', 'd'); return true; }
+    if (insufficientMaterial(state)) { finish('Draw by insufficient material.', 'd'); return true; }
     return false;
   }
 
@@ -583,7 +583,7 @@
       const mv = !over && state.turn !== humanColor && allLegal(state, state.turn).find(m =>
         m.from[0] === from[0] && m.from[1] === from[1] && m.to[0] === to[0] && m.to[1] === to[1] && (m.promotion || null) === (msg.promotion || null));
       if (mv) playMove(mv);
-      else statusEl.textContent = 'Out of sync — press new game.';
+      else statusEl.textContent = 'Out of sync. Press new game.';
     },
     onClose: () => { mode = 'local'; setMode('local'); }, // keep the "friend left" note showing
     onLeave: () => setMode('local'),

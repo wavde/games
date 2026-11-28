@@ -6,12 +6,12 @@
   const boardEl = document.getElementById("board");
   const statusEl = document.getElementById("status");
   const undoBtn = document.getElementById("undo-btn");
-  const STATUS = "Draw rectangles — each clue's number = its rectangle's area.";
+  const STATUS = "Draw rectangles: each clue's number = its rectangle's area.";
 
   let diff = "medium";
 
   let N;
-  let clues = []; // {r, c, v} — clue position + area value
+  let clues = []; // {r, c, v}: clue position + area value
   let userRects = []; // {r0, c0, r1, c1}
   let won = false;
   let cellEls = [];
@@ -71,7 +71,7 @@
   // Solver: count solutions. Returns 0, 1, or 2 (capped).
   function countSolutions(clues, N, limit) {
     const owner = new Int32Array(N * N).fill(-1);
-    // Mark clue cells as pre-assigned? No — owner tracks which clue owns each cell.
+    // Mark clue cells as pre-assigned? No, owner tracks which clue owns each cell.
     function valid(rect, clueIdx) {
       const { r0, c0, r1, c1 } = rect;
       for (let r = r0; r <= r1; r++) {
@@ -212,7 +212,7 @@
 
   function onPointerDown(e) {
     if (won) return;
-    // If the target is an overlay, clicking removes that rectangle — handled there.
+    // If the target is an overlay, clicking removes that rectangle (handled there).
     if (e.target.classList.contains("pt-rect-overlay")) return;
     const pos = cellFromEvent(e);
     if (!pos) return;

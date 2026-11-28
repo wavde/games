@@ -1,5 +1,5 @@
 /* ============================================================
-   net.js — online two-player for the versus games, with no server.
+   net.js: online two-player for the versus games, with no server.
    Two browsers connect directly over WebRTC. The host makes an invite link holding its
    connection offer; the friend opens it and sends back a reply code; the host pastes that
    in. After that, moves travel over a data channel. Exposes `window.Net`.
@@ -109,7 +109,7 @@
       ch = channel;
       ch.onopen = () => {
         open = true;
-        show(el("p", "net-say", "Connected — " + (role === "host" ? "you move first." : "your friend moves first.")), leaveBtn("Leave"));
+        show(el("p", "net-say", "Connected. " + (role === "host" ? "You move first." : "Your friend moves first.")), leaveBtn("Leave"));
         opts.onOpen(role);
       };
       ch.onmessage = (e) => {
@@ -187,7 +187,7 @@
       say("Opening the invite…");
       pc.ondatachannel = (e) => wire(e.channel);
       try { await pc.setRemoteDescription(await decode(code)); }
-      catch (e) { say("That invite link looks damaged — ask for a new one."); return; }
+      catch (e) { say("That invite link looks damaged. Ask for a new one."); return; }
       await pc.setLocalDescription(await pc.createAnswer());
       await gathered(pc);
       if (mine !== gen) return;

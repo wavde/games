@@ -71,7 +71,7 @@
       const candidates = [];
       for (let rid = 0; rid < N; rid++) {
         if (frontiers[rid].length === 0) continue;
-        // Weight = (1 / size) — smaller regions get more mass
+        // Weight = (1 / size), so smaller regions get more mass
         candidates.push({ rid, w: 1 / sizes[rid] });
       }
       if (candidates.length === 0) {
@@ -109,7 +109,7 @@
   }
 
   // Count solutions to the region puzzle. `regions` is array of length N*N.
-  // Uses bitmasks for column/region usage — faster than arrays at N=7/8.
+  // Uses bitmasks for column/region usage, which is faster than arrays at N=7/8.
   // Solutions found (as column-per-row arrays) are pushed to `out` when given.
   function countSolutions(regions, limit, out) {
     let colMask = 0, regMask = 0;
@@ -292,7 +292,7 @@
     if (qc !== N) return;
     const bad = findQueenConflicts();
     if (bad.size > 0) {
-      statusEl.innerHTML = '<span class="bad">Conflicts remain — fix highlighted queens.</span>';
+      statusEl.innerHTML = '<span class="bad">Conflicts remain. Fix the highlighted queens.</span>';
       return;
     }
     won = true;

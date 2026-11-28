@@ -335,7 +335,7 @@ for (const game of Object.keys(PLANS).concat(Object.keys(BANKED))) {
     } catch (e) { failures.push(game + " new/reset: " + e.message.split("\n")[0]); }
   }
   for (const e of errors) failures.push(game + ": page error " + e);
-  console.log((done.length === (PLANS[game]?.levels || LEVELS).length && !errors.length ? "ok   " : "FAIL ") + game + " — solved " + (done.join(", ") || "nothing") + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
+  console.log((done.length === (PLANS[game]?.levels || LEVELS).length && !errors.length ? "ok   " : "FAIL ") + game + ": solved " + (done.join(", ") || "nothing") + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
   await page.close();
 }
 
@@ -374,7 +374,7 @@ for (const game of CACHED) {
     if (!c.gen || c.board !== a.board) fails.push(level + ": stale cache was used");
   }
   for (const f of fails) failures.push(game + " cache " + f);
-  console.log((fails.length ? "FAIL " : "ok   ") + game + " — daily cache reused, identical, solvable, stale ignored");
+  console.log((fails.length ? "FAIL " : "ok   ") + game + ": daily cache reused, identical, solvable, stale ignored");
   await ctx.close();
 }
 

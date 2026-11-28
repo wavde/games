@@ -146,7 +146,7 @@
 
   function updateStatus() {
     const best = store.getInt("best:" + diff, null);
-    bestEl.textContent = best === null ? "—" : best;
+    bestEl.textContent = best === null ? "-" : best;
     turnEl.textContent = over ? rows.length : rows.length + 1;
     guessBtn.disabled = over || current.some(x => !x);
     delBtn.disabled = over || current.every(x => !x);

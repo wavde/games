@@ -25,7 +25,7 @@ Every daily puzzle has a solver-checked unique answer and three levels. A daily 
 | ☀ | **[tango](tango/)** | Suns & moons. No 3-in-a-row, balanced counts, `=` / `×` edge constraints. |
 | ♛ | **[queens](queens/)** | Non-attacking queens across colored regions. |
 | 🧵 | **[zip](zip/)** | Draw one Hamiltonian path through numbered waypoints in order. |
-| ▦ | **[patches](patches/)** | Partition the grid into rectangles — clue number = rectangle area. |
+| ▦ | **[patches](patches/)** | Partition the grid into rectangles: clue number = rectangle area. |
 | ▩ | **[nonogram](nonogram/)** | Paint the picture from run-length clues. Drag to fill or mark a line. |
 | ≡ | **[hashi](hashi/)** | Bridges: link numbered islands with up to two bridges each way, no crossings, one network. |
 | ✺ | **[akari](akari/)** | Light Up: place bulbs so every cell is lit, no bulb sees another, numbered walls get their count. |

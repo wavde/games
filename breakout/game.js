@@ -168,7 +168,7 @@
     target = Math.max(0, Math.min(W, target));
     for (const ev of update(g, dt, target)) {
       if (ev === "level") statusEl.textContent = "Level " + g.level + "! Tap or press Space to launch.";
-      else if (ev === "lost" && !g.over) statusEl.textContent = "Missed — " + g.lives + (g.lives === 1 ? " life" : " lives") + " left. Launch again.";
+      else if (ev === "lost" && !g.over) statusEl.textContent = "Missed. " + g.lives + (g.lives === 1 ? " life" : " lives") + " left. Launch again.";
       else if (ev === "over") end();
     }
     hud();
@@ -181,7 +181,7 @@
     const record = g.score > store.getInt("best:" + diff, 0);
     keepBest();
     playBtn.textContent = "▶ again";
-    statusEl.innerHTML = '<span class="bad">Game over — score ' + g.score + (record ? ", a new best!" : ".") + "</span>";
+    statusEl.innerHTML = '<span class="bad">Game over. Score ' + g.score + (record ? ", a new best!" : ".") + "</span>";
   }
 
   // ---------- drawing ----------

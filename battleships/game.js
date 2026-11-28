@@ -182,7 +182,7 @@
     let msg = r.result === "miss" ? "Miss at " + sq(i) + "." : r.result === "hit" ? "Hit at " + sq(i) + "!" : "You sank their " + r.ship.name + "!";
     if (allSunk(theirs)) {
       finish(true);
-      statusEl.innerHTML = '<span class="ok">You win — fleet sunk in ' + shots + " shots.</span>";
+      statusEl.innerHTML = '<span class="ok">You win. Fleet sunk in ' + shots + " shots.</span>";
       render();
       return;
     }
@@ -198,7 +198,7 @@
       if (allSunk(mine)) {
         finish(false);
         lost = true;
-        statusEl.innerHTML = '<span class="bad">AI wins — your fleet is sunk.</span>';
+        statusEl.innerHTML = '<span class="bad">AI wins. Your fleet is sunk.</span>';
       } else {
         turnHuman = true;
         statusEl.textContent = msg + " Your shot.";
@@ -256,7 +256,7 @@
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0 });
     recordEl.textContent = "W–L " + rec.w + "–" + rec.l;
     const best = store.getInt("best:" + diff, null);
-    bestEl.textContent = best === null ? "—" : best;
+    bestEl.textContent = best === null ? "-" : best;
     shuffleBtn.disabled = shots > 0 || over;
   }
 

@@ -1,5 +1,5 @@
 /* ============================================================
-   manpage.js — Unix-manpage-style How-to-Play overlay.
+   manpage.js: Unix-manpage-style How-to-Play overlay.
 
    Usage (per-game):
 
@@ -14,7 +14,7 @@
 
      <template id="man-queens">
        <h2>Name</h2>
-       <p>queens — place monarchs on a colored board.</p>
+       <p>queens: place monarchs on a colored board.</p>
        <h2>Rules</h2>
        <ul><li>One queen per row, column, and region.</li></ul>
        ...

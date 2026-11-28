@@ -73,7 +73,7 @@
 }
 
 /* ============================================================
-   shared.css — retro terminal arcade
+   shared.css: retro terminal arcade
    Unified design system for the games hub and every game page.
    ============================================================ */
 
@@ -113,7 +113,7 @@
   --gutter: 16px;
 }
 
-/* Light mode — cream paper + ink, amber/mint retained darker */
+/* Light mode: cream paper + ink, amber/mint retained darker */
 @media (prefers-color-scheme: light) {
   :root {
     --bg:        #f4f1e8;

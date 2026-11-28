@@ -17,7 +17,7 @@
 
   function showBest() {
     const best = store.getInt('best:' + size, null);
-    document.getElementById('best').textContent = best !== null ? fmt(best) : '—';
+    document.getElementById('best').textContent = best !== null ? fmt(best) : '-';
   }
 
   function reset() {

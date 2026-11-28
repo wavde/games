@@ -246,15 +246,15 @@
     recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L " + rec.w + "–" + rec.l;
     undoBtn.disabled = !history.length || (over && mode !== "local") || mode === "online";
     if (over) {
-      if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[winner] + " wins — " + (winner === RED ? "top joined to bottom." : "left joined to right.") + "</span>";
+      if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[winner] + " wins: " + (winner === RED ? "top joined to bottom." : "left joined to right.") + "</span>";
       else if (winner === humanColor()) statusEl.innerHTML = '<span class="ok">You win!</span>';
-      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + " — " + (mode === "online" ? "their" : "its") + " chain is highlighted.</span>";
+      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend wins" : "AI wins") + ". " + (mode === "online" ? "Their" : "Its") + " chain is highlighted.</span>";
     } else if (mode === "online") {
       statusEl.textContent = !link.connected() ? "Online: waiting for your friend to join." : turn === humanColor()
-        ? "Your turn (" + NAMES[turn].toLowerCase() + ") — join " + (turn === RED ? "top and bottom." : "left and right.") : "Your friend's turn…";
+        ? "Your turn (" + NAMES[turn].toLowerCase() + "): join " + (turn === RED ? "top and bottom." : "left and right.") : "Your friend's turn…";
     } else if (!isHumanTurn()) statusEl.textContent = "AI thinking…";
-    else if (mode === "local") statusEl.textContent = NAMES[turn] + " to move — join " + (turn === RED ? "top and bottom." : "left and right.");
-    else statusEl.textContent = "Your move — join " + (turn === RED ? "top and bottom (red edges)." : "left and right (blue edges).");
+    else if (mode === "local") statusEl.textContent = NAMES[turn] + " to move. Join " + (turn === RED ? "top and bottom." : "left and right.");
+    else statusEl.textContent = "Your move: join " + (turn === RED ? "top and bottom (red edges)." : "left and right (blue edges).");
   }
 
   boardEl.addEventListener("click", (e) => {
@@ -326,7 +326,7 @@
       } else if (msg.t === "move" && !over) {
         const i = msg.i;
         if (turn !== humanColor() && Number.isInteger(i) && i >= 0 && i < n * n && !b[i]) play(i);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

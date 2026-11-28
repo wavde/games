@@ -5,12 +5,12 @@
 <title>star battle · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Star Battle — place two stars in every row, column, and region; stars never touch. Daily puzzle, three difficulties, every puzzle has a unique answer.">
+<meta name="description" content="Star Battle: place two stars in every row, column, and region; stars never touch. Daily puzzle, three difficulties, every puzzle has a unique answer.">
 <link rel="canonical" href="https://wavde.github.io/games/star-battle/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/star-battle/">
 <meta property="og:title" content="star battle · games">
-<meta property="og:description" content="Star Battle — place two stars in every row, column, and region; stars never touch. Daily puzzle, three difficulties, every puzzle has a unique answer.">
+<meta property="og:description" content="Star Battle: place two stars in every row, column, and region; stars never touch. Daily puzzle, three difficulties, every puzzle has a unique answer.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -81,7 +81,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">2 stars per row, column, region.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="star-battle" data-man-title="STAR-BATTLE(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -104,12 +104,12 @@
 
 <template id="man-star-battle">
   <h2>Name</h2>
-  <p>star battle — place two stars in every row, column, and region.</p>
+  <p>star battle: place two stars in every row, column, and region.</p>
 
   <h2>Rules</h2>
   <ul>
     <li>Every row, every column, and every coloured region holds exactly <strong>two stars</strong>.</li>
-    <li>Stars never touch — not even diagonally.</li>
+    <li>Stars never touch, not even diagonally.</li>
   </ul>
 
   <h2>Controls</h2>
@@ -123,12 +123,12 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 8×8, solvable by looking at one row, column, or region at a time. <strong>Medium</strong> — 9×9, needs look-ahead ("if a star went here…"). <strong>Hard</strong> — 10×10, needs look-ahead too.</li>
+    <li><strong>Easy</strong>: 8×8, solvable by looking at one row, column, or region at a time. <strong>Medium</strong>: 9×9, needs look-ahead ("if a star went here…"). <strong>Hard</strong>: 10×10, needs look-ahead too.</li>
     <li>Every puzzle has exactly one solution.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Dot every cell around a star. A small region often has only a few ways to fit two stars — any cell next to all of them is empty. If three regions fit entirely inside three rows, they use all six of those rows' stars, so the rest of those rows is empty.</p>
+  <p class="muted">Dot every cell around a star. A small region often has only a few ways to fit two stars. Any cell next to all of them is empty. If three regions fit entirely inside three rows, they use all six of those rows' stars, so the rest of those rows is empty.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

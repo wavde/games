@@ -5,12 +5,12 @@
 <title>zip · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Zip — draw one path visiting numbered waypoints in order, covering every cell.">
+<meta name="description" content="Zip: draw one path visiting numbered waypoints in order, covering every cell.">
 <link rel="canonical" href="https://wavde.github.io/games/zip/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/zip/">
 <meta property="og:title" content="zip · games">
-<meta property="og:description" content="Zip — draw one path visiting numbered waypoints in order, covering every cell.">
+<meta property="og:description" content="Zip: draw one path visiting numbered waypoints in order, covering every cell.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -85,7 +85,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status">Connect 1 → 2 → 3 → … filling every cell.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="zip" data-man-title="ZIP(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -110,7 +110,7 @@
 
 <template id="man-zip">
   <h2>Name</h2>
-  <p>zip — draw one continuous path through every cell, hitting the numbered waypoints in order.</p>
+  <p>zip: draw one continuous path through every cell, hitting the numbered waypoints in order.</p>
 
   <h2>Rules</h2>
   <ul>
@@ -118,20 +118,20 @@
     <li>Visit waypoints in ascending order: 1 → 2 → 3 → ….</li>
     <li>Move only between orthogonally-adjacent cells.</li>
     <li>Every cell must be visited <strong>exactly once</strong>.</li>
-    <li>Red lines mark walls — you cannot cross them.</li>
+    <li>Red lines mark walls. You cannot cross them.</li>
   </ul>
 
   <h2>Controls</h2>
   <ul>
     <li>Touch / click-and-drag from cell 1 to paint the path.</li>
-    <li>Or tap cells one by one — each tap extends from the current end, or truncates back if you tap a cell already on the path.</li>
+    <li>Or tap cells one by one. Each tap extends from the current end, or truncates back if you tap a cell already on the path.</li>
     <li><code>↶ undo</code> removes the last cell. <code>↻ reset</code> clears the path.</li>
     <li><strong>Keyboard</strong>: Tab to the board, arrow keys move, Enter or Space extends the path to that cell.</li>
   </ul>
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 5×5. <strong>Medium</strong> — 6×6. <strong>Hard</strong> — 7×7.</li>
+    <li><strong>Easy</strong>: 5×5. <strong>Medium</strong>: 6×6. <strong>Hard</strong>: 7×7.</li>
     <li>Every puzzle has exactly one solution; the numbers and walls are chosen to rule out every other path.</li>
   </ul>
 </template>

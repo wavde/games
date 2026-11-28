@@ -356,7 +356,7 @@
       if (mode !== "online") return;
       if (msg.t === "new") reset();
       else if (msg.t === "move" && !gameOver && current !== humanIs && !playMove(msg.c)) {
-        statusEl.textContent = "Out of sync — press new game.";
+        statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

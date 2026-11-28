@@ -5,12 +5,12 @@
 <title>checkers · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Checkers — English draughts with forced captures, multi-jumps, and kings. Play an alpha-beta AI or a friend.">
+<meta name="description" content="Checkers: English draughts with forced captures, multi-jumps, and kings. Play an alpha-beta AI or a friend.">
 <link rel="canonical" href="https://wavde.github.io/games/checkers/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/checkers/">
 <meta property="og:title" content="checkers · games">
-<meta property="og:description" content="Checkers — English draughts with forced captures, multi-jumps, and kings. Play an alpha-beta AI or a friend.">
+<meta property="og:description" content="Checkers: English draughts with forced captures, multi-jumps, and kings. Play an alpha-beta AI or a friend.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -120,15 +120,15 @@
 
 <template id="man-checkers">
   <h2>Name</h2>
-  <p>checkers — English draughts on an 8×8 board.</p>
+  <p>checkers: English draughts on an 8×8 board.</p>
 
   <h2>Rules</h2>
   <ul>
     <li>Black moves first. Pieces move one square <strong>diagonally forward</strong> on the dark squares.</li>
-    <li>Capture by <strong>jumping</strong> over an adjacent enemy piece to the empty square beyond. Captures are <strong>compulsory</strong> — if any jump is available, you must take one (any one, not necessarily the longest).</li>
-    <li>After a jump, keep jumping with the same piece while you can — a <strong>multi-jump</strong> is a single move.</li>
+    <li>Capture by <strong>jumping</strong> over an adjacent enemy piece to the empty square beyond. Captures are <strong>compulsory</strong>: if any jump is available, you must take one (any one, not necessarily the longest).</li>
+    <li>After a jump, keep jumping with the same piece while you can. A <strong>multi-jump</strong> is a single move.</li>
     <li>A piece reaching the far row becomes a <strong>king</strong> (♛) and may move and jump backwards too. Being crowned ends the move.</li>
-    <li>You lose when you have no legal move — no pieces left, or all of them blocked. Forty moves each with no capture and no plain piece moving forward is a draw.</li>
+    <li>You lose when you have no legal move (no pieces left, or all of them blocked). Forty moves each with no capture and no plain piece moving forward is a draw.</li>
   </ul>
 
   <h2>Controls</h2>
@@ -143,13 +143,13 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — looks 2 moves ahead. <strong>Medium</strong> — 4 moves. <strong>Hard</strong> — 8 moves.</li>
+    <li><strong>Easy</strong> looks 2 moves ahead, <strong>Medium</strong> 4 moves, and <strong>Hard</strong> 8 moves.</li>
     <li>Every level follows capture sequences to the end, so the AI won't blunder into a simple jump.</li>
-    <li>Two kings against one is played perfectly — it can take up to 17 moves, but it's always a win.</li>
+    <li>Two kings against one is played perfectly. It can take up to 17 moves, but it's always a win.</li>
   </ul>
 
   <h2>Strategy</h2>
-  <p class="muted">Keep your back row filled as long as you can — it stops the opponent from crowning. Trade pieces when you're ahead, and try to offer one piece to win two.</p>
+  <p class="muted">Keep your back row filled as long as you can, since it stops the opponent from crowning. Trade pieces when you're ahead, and try to offer one piece to win two.</p>
 </template>
 
 <script defer src="../manpage.js"></script>

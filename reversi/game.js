@@ -148,7 +148,7 @@
     const next = 3 - current;
     let note = "";
     if (legalMoves(board, next).length) current = next;
-    else if (legalMoves(board, current).length) note = NAMES[next] + " has no move — passes. ";
+    else if (legalMoves(board, current).length) note = NAMES[next] + " has no move and passes. ";
     else over = true;
     if (over) finish();
     render(note);
@@ -292,7 +292,7 @@
       else if (msg.t === "move" && !over) {
         const i = msg.i;
         if (current !== humanColor() && Number.isInteger(i) && i >= 0 && i < 64 && flipsFor(board, i, current).length) play(i);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

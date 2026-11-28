@@ -1,5 +1,5 @@
 /* ============================================================
-   gamekit.js — tiny shared helpers for the new games.
+   gamekit.js: tiny shared helpers for the new games.
    Exposes `window.Gamekit`.
    ============================================================ */
 (function (global) {
@@ -126,7 +126,7 @@
     };
   }
 
-  // Long-press helper — calls onLong if the user presses for > ms without moving much.
+  // Long-press helper: calls onLong if the user presses for > ms without moving much.
   // Returns a detach() fn.
   function onLongPress(el, ms, onLong) {
     let timer = null;
@@ -268,7 +268,7 @@
     const secs = () => Math.floor((Date.now() - t0) / 1000);
     function showBest() {
       const b = opts.store.getInt(opts.key(), null);
-      opts.bestEl.textContent = b === null ? "—" : fmtTime(b);
+      opts.bestEl.textContent = b === null ? "-" : fmtTime(b);
     }
     return {
       start() {

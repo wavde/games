@@ -363,7 +363,7 @@
       if (msg.t === "new") newGame();
       else if (msg.t === "move" && !over && current !== me()) {
         if (Number.isInteger(msg.i) && owns(current, msg.i) && board[msg.i]) play(msg.i);
-        else statusEl.textContent = "Out of sync — press new game.";
+        else statusEl.textContent = "Out of sync. Press new game.";
       }
     },
     onClose: () => { mode = "local"; setMode("local"); }, // keep the "friend left" note showing

@@ -5,12 +5,12 @@
 <title>jigsaw sudoku · games</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0a0a0a">
-<meta name="description" content="Jigsaw sudoku — sudoku with irregular regions: every row, column, and jigsaw piece holds 1 to n once. Daily puzzle, three difficulties, unique answers.">
+<meta name="description" content="Jigsaw sudoku is sudoku with irregular regions: every row, column, and jigsaw piece holds 1 to n once. Daily puzzle, three difficulties, unique answers.">
 <link rel="canonical" href="https://wavde.github.io/games/jigsaw-sudoku/">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://wavde.github.io/games/jigsaw-sudoku/">
 <meta property="og:title" content="jigsaw sudoku · games">
-<meta property="og:description" content="Jigsaw sudoku — sudoku with irregular regions: every row, column, and jigsaw piece holds 1 to n once. Daily puzzle, three difficulties, unique answers.">
+<meta property="og:description" content="Jigsaw sudoku is sudoku with irregular regions: every row, column, and jigsaw piece holds 1 to n once. Daily puzzle, three difficulties, unique answers.">
 <meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -94,7 +94,7 @@
   <div class="panel">
     <div class="row">
       <p class="status" id="status" aria-live="polite">Each row, column, and region holds 1 to n once.</p>
-      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">—</span></p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
       <button class="btn ghost tool-btn man-trigger" data-man="jigsaw-sudoku" data-man-title="JIGSAW-SUDOKU(1)" type="button">
         <span class="q">?</span> man
       </button>
@@ -119,7 +119,7 @@
 
 <template id="man-jigsaw-sudoku">
   <h2>Name</h2>
-  <p>jigsaw sudoku — sudoku whose boxes are irregular pieces.</p>
+  <p>jigsaw sudoku: sudoku whose boxes are irregular pieces.</p>
 
   <h2>Rules</h2>
   <ul>
@@ -137,7 +137,7 @@
 
   <h2>Difficulty</h2>
   <ul>
-    <li><strong>Easy</strong> — 6×6, solvable with singles (a cell with one candidate, or a number with one place in a row, column, or region). <strong>Medium</strong> — 8×8, needs look-ahead. <strong>Hard</strong> — 9×9, fewest givens that stay unique.</li>
+    <li><strong>Easy</strong>: 6×6, solvable with singles (a cell with one candidate, or a number with one place in a row, column, or region). <strong>Medium</strong>: 8×8, needs look-ahead. <strong>Hard</strong>: 9×9, fewest givens that stay unique.</li>
     <li>Every puzzle has exactly one solution.</li>
   </ul>
 
