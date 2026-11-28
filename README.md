@@ -1,4 +1,4 @@
-# 🎮 Browser Games
+# Browser Games
 
 [![Pages](https://img.shields.io/badge/play-wavde.github.io%2Fgames-f5c542?style=flat)](https://wavde.github.io/games/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-8affc1?style=flat)](LICENSE)
@@ -31,7 +31,7 @@ Every daily puzzle has a solver-checked unique answer and three levels. A daily 
 | ✺ | **[akari](akari/)** | Light Up: place bulbs so every cell is lit, no bulb sees another, numbered walls get their count. |
 | ➰ | **[slitherlink](slitherlink/)** | Draw one closed loop through the dots; each number counts how many of its sides the loop uses. |
 | ★ | **[star-battle](star-battle/)** | Two stars in every row, column, and region; stars never touch, not even diagonally. |
-| ∑ | **[kakuro](kakuro/)** | Cross sums: fill each run with distinct digits 1–9 adding up to its clue. Number pad, pencil notes. |
+| ∑ | **[kakuro](kakuro/)** | Cross sums: fill each run with distinct digits 1-9 adding up to its clue. Number pad, pencil notes. |
 | ▦ | **[hitori](hitori/)** | Shade cells so no number repeats in a row or column; shaded cells never touch and the rest stay connected. |
 | 🏝 | **[nurikabe](nurikabe/)** | Shade the sea so each island matches its number, the sea stays connected, and no 2×2 pool forms. |
 | ➗ | **[calcudoku](calcudoku/)** | Latin square with arithmetic cages (+ − × ÷). Number pad, pencil notes. |
@@ -52,17 +52,17 @@ Strategy games against an AI at three strengths. All but battleships can also be
 
 | | Game | Highlights |
 |---|---|---|
-| ♞ | **[chess](chess/)** | Full rules. Alpha-beta + piece-square-table engine, 3 levels, undo, flip, W–D–L record per level. |
-| ⛀ | **[checkers](checkers/)** | English draughts: forced jumps, multi-jumps, kings. Local 2P or alpha-beta AI (depths 2/4/8), W–L–D record. |
-| ⚫ | **[reversi](reversi/)** | Othello rules. Local 2P or alpha-beta AI (depths 1/3/5), W–L–D record. |
+| ♞ | **[chess](chess/)** | Full rules. Alpha-beta + piece-square-table engine, 3 levels, undo, flip, W-D-L record per level. |
+| ⛀ | **[checkers](checkers/)** | English draughts: forced jumps, multi-jumps, kings. Local 2P or alpha-beta AI (depths 2/4/8), W-L-D record. |
+| ⚫ | **[reversi](reversi/)** | Othello rules. Local 2P or alpha-beta AI (depths 1/3/5), W-L-D record. |
 | 🔴 | **[connect-four](connect-four/)** | Local 2P or alpha-beta AI (depths 2/4/6). |
-| ⚪ | **[gomoku](gomoku/)** | Five in a row on 15×15. Local 2P or look-ahead AI, W–L–D record. |
+| ⚪ | **[gomoku](gomoku/)** | Five in a row on 15×15. Local 2P or look-ahead AI, W-L-D record. |
 | ⬢ | **[hex](hex/)** | Join your two edges of a hexagon diamond; no draws. 7×7 / 9×9 / 11×11, Monte-Carlo AI or local 2P. |
-| ⊞ | **[morris](morris/)** | Nine men's morris: place, slide, and fly; mills take pieces. Local 2P or alpha-beta AI, W–L–D record. |
-| ◎ | **[mancala](mancala/)** | Kalah: sow seeds, chain extra turns, capture across the board. Local 2P or alpha-beta AI, W–L–D record. |
-| ▢ | **[dots-and-boxes](dots-and-boxes/)** | 3×3 / 4×4 / 5×5 boxes. Local 2P or chain-aware AI, W–L–D record. |
-| ⚓ | **[battleships](battleships/)** | Hunt the AI's hidden fleet before it sinks yours. Hunt/target, checkerboard, or heat-map AI; W–L record and fewest shots. |
-| ❌⭕ | **[tic-tac-toe](tic-tac-toe/)** | Unbeatable AI via full minimax. Play X or O, W–L–D record. |
+| ⊞ | **[morris](morris/)** | Nine men's morris: place, slide, and fly; mills take pieces. Local 2P or alpha-beta AI, W-L-D record. |
+| ◎ | **[mancala](mancala/)** | Kalah: sow seeds, chain extra turns, capture across the board. Local 2P or alpha-beta AI, W-L-D record. |
+| ▢ | **[dots-and-boxes](dots-and-boxes/)** | 3×3 / 4×4 / 5×5 boxes. Local 2P or chain-aware AI, W-L-D record. |
+| ⚓ | **[battleships](battleships/)** | Hunt the AI's hidden fleet before it sinks yours. Hunt/target, checkerboard, or heat-map AI; W-L record and fewest shots. |
+| ❌⭕ | **[tic-tac-toe](tic-tac-toe/)** | Unbeatable AI via full minimax. Play X or O, W-L-D record. |
 
 ### Cards (3)
 
@@ -71,7 +71,7 @@ Solitaire with a daily deal, tap-or-drag moves, and unlimited undo.
 | | Game | Highlights |
 |---|---|---|
 | 🂡 | **[klondike](klondike/)** | Solitaire, draw 1 or draw 3. Tap to auto-move or drag; unlimited undo; a daily deal. A solver checks every deal has a winning line. |
-| 🃏 | **[freecell](freecell/)** | Every card face up, four free cells, the classic numbered deals #1–32000. Multi-card moves, tap or drag, unlimited undo, a daily deal. |
+| 🃏 | **[freecell](freecell/)** | Every card face up, four free cells, the classic numbered deals #1-32000. Multi-card moves, tap or drag, unlimited undo, a daily deal. |
 | 🕷 | **[spider](spider/)** | Two-deck solitaire: build king-to-ace runs of one suit to clear them. 1 / 2 / 4 suits, tap or drag, unlimited undo, a daily deal. |
 
 ### Arcade (5)
@@ -141,7 +141,7 @@ CI (`.github/workflows/checks.yml`) runs all of these on every push and pull req
 |---|---|
 | `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 44 pages. |
 | `browser.mjs` | Every page loads without errors, opens its manual, and passes axe-core, fresh and with the manual open. |
-| `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1–7; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
+| `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1-7; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
 | `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board; every solved daily offers a well-formed share line; cached daily boards come back identical, still solvable, and are dropped the next day. |
 | `online.mjs` | Two browsers connect through the real invite and reply-code flow, play each of the ten online-capable versus games to the end with both boards identical after every move, start a new game, and handle a player leaving. |
 | `offline.mjs` | `sw.js` lists every site file, and with the server stopped the hub and every game still load from the cache. |

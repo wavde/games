@@ -365,7 +365,7 @@
     handWEl.textContent = S.hand[WHITE] + " / " + onBoard(S, WHITE);
     handBEl.textContent = S.hand[BLACK] + " / " + onBoard(S, BLACK);
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0, d: 0 });
-    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L–D " + rec.w + "–" + rec.l + "–" + rec.d;
+    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W-L-D " + rec.w + "-" + rec.l + "-" + rec.d;
     undoBtn.disabled = !history.length || mode === "online" || (over && mode !== "local");
 
     if (over) {
@@ -397,7 +397,7 @@
   });
 
   // Undo back to the most recent position where it was the human's move.
-  // Finished AI games stay final so the win–loss record can't be replayed.
+  // Finished AI games stay final so the win-loss record can't be replayed.
   undoBtn.addEventListener("click", () => {
     if (!history.length || mode === "online" || (over && mode !== "local")) return;
     cancelAI();

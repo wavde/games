@@ -243,7 +243,7 @@
         (onChain.has(i) ? ", winning chain" : i === last ? ", last move" : ""));
     }
     const rec = store.getJSON("rec:" + diff + ":" + n, { w: 0, l: 0 });
-    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L " + rec.w + "–" + rec.l;
+    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W-L " + rec.w + "-" + rec.l;
     undoBtn.disabled = !history.length || (over && mode !== "local") || mode === "online";
     if (over) {
       if (mode === "local") statusEl.innerHTML = '<span class="ok">' + NAMES[winner] + " wins: " + (winner === RED ? "top joined to bottom." : "left joined to right.") + "</span>";

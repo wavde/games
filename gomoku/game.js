@@ -235,7 +235,7 @@
       el.setAttribute("aria-label", "abcdefghjklmnop"[c] + (N - r) + ": " + (v === BLACK ? "black" : v === WHITE ? "white" : "empty"));
     }
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0, d: 0 });
-    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L–D " + rec.w + "–" + rec.l + "–" + rec.d;
+    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W-L-D " + rec.w + "-" + rec.l + "-" + rec.d;
     undoBtn.disabled = !history.length || (over && mode !== "local") || mode === "online";
 
     const name = current === BLACK ? "Black" : "White";
@@ -262,7 +262,7 @@
   });
 
   // Undo back to the most recent position where it was the human's move.
-  // Finished AI games stay final so the win–loss record can't be replayed.
+  // Finished AI games stay final so the win-loss record can't be replayed.
   undoBtn.addEventListener("click", () => {
     if (!history.length || (over && mode !== "local") || mode === "online") return;
     cancelAI();

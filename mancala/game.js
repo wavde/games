@@ -287,16 +287,16 @@
     }
 
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0, d: 0 });
-    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W–L–D " + rec.w + "–" + rec.l + "–" + rec.d;
+    recordEl.textContent = mode === "local" ? "2P local" : mode === "online" ? "online" : "W-L-D " + rec.w + "-" + rec.l + "-" + rec.d;
     undoBtn.disabled = !history.length || mode === "online" || (over && mode !== "local");
 
     if (view) return;
     if (over) {
       const a = board[6], b = board[13], mine = board[STORE[me()]], theirs = board[STORE[1 - me()]];
-      if (a === b) statusEl.innerHTML = '<span class="hot">Draw ' + a + "–" + b + ".</span>";
-      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + (a > b ? "Bottom" : "Top") + " wins " + Math.max(a, b) + "–" + Math.min(a, b) + ".</span>";
-      else if (mine > theirs) statusEl.innerHTML = '<span class="ok">You win ' + mine + "–" + theirs + ".</span>";
-      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + " wins " + theirs + "–" + mine + ".</span>";
+      if (a === b) statusEl.innerHTML = '<span class="hot">Draw ' + a + "-" + b + ".</span>";
+      else if (mode === "local") statusEl.innerHTML = '<span class="ok">' + (a > b ? "Bottom" : "Top") + " wins " + Math.max(a, b) + "-" + Math.min(a, b) + ".</span>";
+      else if (mine > theirs) statusEl.innerHTML = '<span class="ok">You win ' + mine + "-" + theirs + ".</span>";
+      else statusEl.innerHTML = '<span class="bad">' + (mode === "online" ? "Your friend" : "AI") + " wins " + theirs + "-" + mine + ".</span>";
     } else if (mode === "local") {
       statusEl.textContent = note + name(current) + " to move.";
     } else if (mode === "online") {
@@ -317,7 +317,7 @@
   });
 
   // Undo back to the most recent position where it was the human's move.
-  // Finished AI games stay final so the win–loss record can't be replayed.
+  // Finished AI games stay final so the win-loss record can't be replayed.
   undoBtn.addEventListener("click", () => {
     if (!history.length || mode === "online" || (over && mode !== "local")) return;
     cancel();
