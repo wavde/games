@@ -27,5 +27,5 @@ Nothing queued. Add proposals here with acceptance criteria first.
 2. Daily puzzles use `Gamekit.puzzlePage`; boards must be solver-checked unique.
 3. A `<template id="man-<name>">` manual with Name, Rules, Controls, Strategy.
 4. Keyboard play through `Gamekit.gridKeys`.
-5. A hub card in the right section (update the section count and the "Forty-three" totals in the hub, README, and manifest), a README row, and a `docs/games.md` entry.
+5. A hub card in the right section (update the section count and the "Forty-four" totals in the hub, README, and manifest), a README row, and a `docs/games.md` entry.
 6. Run `node .github/tools/precache.mjs`, add a `play.mjs` plan (puzzles) or an `online.mjs` entry (versus games), and logic checks for any generator or AI.

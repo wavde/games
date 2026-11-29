@@ -92,6 +92,8 @@ const FILES = [
   "queens/game.js",
   "reversi/",
   "reversi/game.js",
+  "second-look/",
+  "second-look/game.js",
   "shared.css",
   "skyscrapers/",
   "skyscrapers/game.js",

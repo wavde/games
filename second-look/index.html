@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>second look · games</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0a0a">
+<meta name="description" content="Second Look: work the night shift watching one room on a security camera, and report the one thing that changed. Seeded rooms, a daily feed and three difficulties.">
+<link rel="canonical" href="https://wavde.github.io/games/second-look/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://wavde.github.io/games/second-look/">
+<meta property="og:title" content="second look · games">
+<meta property="og:description" content="Second Look: work the night shift watching one room on a security camera, and report the one thing that changed. Seeded rooms, a daily feed and three difficulties.">
+<meta property="og:image" content="https://wavde.github.io/games/icons/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.json">
+<link rel="preload" href="../fonts/fira-mono-400-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../shared.css">
+<link rel="stylesheet" href="../manpage.css">
+<link rel="stylesheet" href="../soft.css">
+<style>
+  .slk-meta { text-align: center; margin: 0; font-size: var(--fs-sm); color: var(--muted); }
+  .slk-feed {
+    position: relative;
+    width: min(720px, 100%);
+    aspect-ratio: 320 / 200;
+    margin: 12px auto 0;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #060706;
+    box-shadow: 0 0 0 5px #0d0d0c, 0 0 0 6px #3a342c, 0 10px 30px rgba(0, 0, 0, 0.45);
+    container-type: inline-size;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .slk-view, .slk-peek { position: absolute; inset: 0; }
+  .slk-view svg, .slk-peek svg { display: block; width: 100%; height: 100%; filter: saturate(0.85) contrast(1.06); }
+  .slk-peek { z-index: 2; }
+  .slk-peek[hidden] { display: none; }
+  .slk-peek svg { filter: sepia(0.45) saturate(0.8) brightness(1.05); }
+  /* Scanlines and vignette over the picture; the on-screen text sits above them. */
+  .slk-feed::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 4;
+    pointer-events: none;
+    background:
+      repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.2) 0 1px, transparent 1px 3px),
+      radial-gradient(ellipse at center, transparent 58%, rgba(0, 0, 0, 0.6) 100%);
+    border-radius: inherit;
+    box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.7);
+  }
+  .slk-static {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    opacity: 0;
+    pointer-events: none;
+    background-color: #1d201d;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='100'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .78 0 0 0 0 .86 0 0 0 0 .8 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    background-size: 160px 100px;
+  }
+  .slk-feed.cut .slk-static { opacity: 1; animation: slk-noise 0.18s steps(3) infinite; }
+  @keyframes slk-noise { to { background-position: 160px 100px; } }
+  .slk-osd {
+    position: absolute;
+    z-index: 5;
+    pointer-events: none;
+    font-family: var(--font-mono);
+    font-size: max(10px, 2.3cqi);
+    line-height: 1;
+    letter-spacing: 0.08em;
+    color: #8affc1;
+    text-shadow: 0 0 6px rgba(138, 255, 193, 0.45);
+  }
+  .slk-osd { top: 4%; left: 3.5%; right: 3.5%; display: flex; justify-content: space-between; }
+  .slk-osd #cam, .slk-tag, .slk-rec { background: rgba(0, 0, 0, 0.5); padding: 0.3em 0.45em; border-radius: 3px; }
+  .slk-right { display: flex; gap: 0.6em; }
+  .slk-rec { color: #ff8a80; text-shadow: 0 0 6px rgba(255, 107, 107, 0.5); }
+  .slk-dot { animation: slk-blink 1.2s steps(2, jump-none) infinite; }
+  @keyframes slk-blink { 50% { opacity: 0.15; } }
+  .slk-tag { color: #f5c542; text-shadow: 0 0 6px rgba(245, 197, 66, 0.45); }
+  .slk-feed.live .slk-tag, .slk-feed.cut .slk-tag { color: #8affc1; text-shadow: 0 0 6px rgba(138, 255, 193, 0.45); }
+  .slk-feed.review .slk-tag { color: #ff8a80; text-shadow: 0 0 6px rgba(255, 107, 107, 0.5); }
+
+  /* Only the baseline hit area is outlined on focus, so a focus ring never hints at a change. */
+  .slk-slot, .g-second-look .panel .slk-slot:focus-visible { outline: none; }
+  .slk-art, .slk-marks { pointer-events: none; }
+  .slk-hit { pointer-events: all; fill: transparent; }
+  .slk-feed.live .slk-slot { cursor: pointer; }
+  .slk-feed.live .slk-hit.main:hover { stroke: rgba(245, 197, 66, 0.55); stroke-width: 1; }
+  .slk-slot:focus-visible .slk-hit.main { stroke: #f5c542; stroke-width: 1.6; stroke-dasharray: 4 2.5; }
+
+  .slk-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; min-height: var(--tap); }
+  .slk-actions .btn { min-width: 132px; }
+  #peek-btn { touch-action: none; -webkit-touch-callout: none; }
+  #peek-btn[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+  .slk-actions .kbd { margin-left: 8px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .slk-dot { animation: none; }
+  }
+</style>
+</head>
+<body class="g-second-look">
+<main class="wrap">
+  <div class="topbar">
+    <h1>second look</h1>
+    <a class="back" href="../">← all games</a>
+  </div>
+  <div class="panel">
+    <div class="row">
+      <p class="status" id="status" aria-live="polite">This is the room as it should be. Study it.</p>
+      <p class="status">Time: <span id="time">0:00</span> · Best: <span id="best">-</span></p>
+      <button class="btn ghost tool-btn man-trigger" data-man="second-look" data-man-title="SECOND-LOOK(1)" type="button">
+        <span class="q">?</span> man
+      </button>
+    </div>
+    <div class="game-controls">
+      <div class="chips" id="chips" role="group" aria-label="Difficulty">
+        <button class="chip" data-diff="easy" type="button">Easy</button>
+        <button class="chip" data-diff="medium" type="button">Medium</button>
+        <button class="chip" data-diff="hard" type="button">Hard</button>
+      </div>
+      <button id="new-btn" class="btn ghost tool-btn" type="button"><span class="glyph">↻</span> new</button>
+    </div>
+    <p class="slk-meta"><span id="streak">Streak 0/5</span> · <span id="peeks">peeks: unlimited</span></p>
+    <div class="slk-feed" id="board" role="group" aria-label="Security camera feed">
+      <div class="slk-view" id="view"></div>
+      <div class="slk-peek" id="peek" aria-hidden="true" hidden></div>
+      <div class="slk-static" aria-hidden="true"></div>
+      <div class="slk-osd" aria-hidden="true"><span id="cam">CAM 01 · 12:00 AM</span><span class="slk-right"><span class="slk-tag" id="tag">BASELINE</span><span class="slk-rec">REC <span class="slk-dot">●</span></span></span></div>
+    </div>
+    <div class="slk-actions">
+      <button class="btn primary" id="start-btn" type="button">start shift</button>
+      <button class="btn primary" id="clear-btn" type="button" aria-keyshortcuts="C" hidden>all clear<span class="kbd" aria-hidden="true">C</span></button>
+      <button class="btn ghost" id="peek-btn" type="button" aria-pressed="false" hidden>hold to peek</button>
+    </div>
+    <div class="toolbar">
+      <button class="btn ghost tool-btn" id="reset-btn" type="button"><span class="glyph">↺</span> restart shift</button>
+    </div>
+  </div>
+</main>
+
+<template id="man-second-look">
+  <h2>Name</h2>
+  <p>second look: a night shift on the security desk, watching one room.</p>
+
+  <h2>Rules</h2>
+  <ul>
+    <li>First the camera shows the <strong>baseline</strong>: the room as it should be. Study it, then press <code>start shift</code>.</li>
+    <li>Each time the feed cuts back, the room is either exactly as it was, or <strong>one thing has changed</strong>: something gone, moved, recoloured, flipped, resized, tilted, or behaving oddly.</li>
+    <li>If nothing changed, press <code>all clear</code>. If something changed, tap the thing that changed. Tap where a missing object used to be; a moved or doubled object can be tapped in either place.</li>
+    <li>A right answer adds to your streak. A wrong one (clearing a changed room, reporting a normal room, or tapping the wrong thing) resets it to 0 and shows you what really happened.</li>
+    <li>Reach the level's streak and the shift is over.</li>
+  </ul>
+
+  <h2>Controls</h2>
+  <ul>
+    <li><strong>Tap</strong> or click an object to report it. <span class="kbd">C</span> or <code>all clear</code> says nothing changed.</li>
+    <li><strong>Arrow keys</strong> move between objects on the feed; <span class="kbd">Enter</span> or <span class="kbd">Space</span> reports the one in focus.</li>
+    <li><strong>Hold</strong> <code>hold to peek</code> to see the baseline again (on a keyboard, press it once to show and again to hide). Each press uses a peek.</li>
+    <li><code>↺ restart shift</code> starts over on the same room; <code>↻ new</code> sets up a new room. The daily room loads by default.</li>
+  </ul>
+
+  <h2>Difficulty</h2>
+  <ul>
+    <li><strong>Easy</strong>: a streak of 5, only obvious changes, unlimited peeks.</li>
+    <li><strong>Medium</strong>: a streak of 7, obvious and clear changes, 3 peeks per shift.</li>
+    <li><strong>Hard</strong>: a streak of 9, every kind of change and mostly subtle ones, no peeks.</li>
+    <li>About half of the feeds have a change. The same object never changes twice in a row.</li>
+  </ul>
+
+  <h2>Strategy</h2>
+  <p class="muted">Don't just look at the room, take inventory: count the books, the leaves and the window panes, note the time on the clock, read the poster, and check which way things face. Then sweep the feed in the same order every time.</p>
+</template>
+
+<script defer src="../manpage.js"></script>
+<script defer src="../gamekit.js"></script>
+<script defer src="game.js"></script>
+</body>
+</html>

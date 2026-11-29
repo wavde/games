@@ -1,7 +1,7 @@
 {
   "name": "Games · Tejas Wavde",
   "short_name": "Games",
-  "description": "A handcrafted arcade of forty-three classic and logic-puzzle games.",
+  "description": "Forty-four handcrafted games: logic puzzles, brain teasers, board games, solitaire, and arcade.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

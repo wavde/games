@@ -6,6 +6,7 @@
 //  - checkers matches published perft counts; mancala matches an independent Kalah model;
 //    the checkers, battleships, and mancala AIs only ever play legal moves; sokoban par is exact;
 //    every klondike deal's winning line replays as legal moves; freecell, morris, and hex rules
+//  - second look's rooms and rounds: seeded, every change visible, tiers per level, in frame
 // Usage (repo root): node .github/checks/logic.mjs   (CHROME_PATH overrides the Chrome binary)
 import fs from "node:fs";
 import path from "node:path";
@@ -46,6 +47,7 @@ const EXPOSE = {
   battleships:   { names: ["placeFleet", "fire", "aiShot"] },
   sokoban:       { names: ["generate"] },
   snake:         { names: ["createGame", "step"] },
+  "second-look": { names: ["generate", "renderRoom", "roomAt", "aabb", "W", "VH"] },
 };
 
 function hook(game) {
@@ -482,6 +484,68 @@ const CHECKS = {
     }
     return { fails, note: "500 fleets, 90 AI games" };
   },
+  // Second Look: rounds are seeded; each changed room really looks different from the baseline
+  // (rasterised and compared pixel by pixel, except the animated clock) and each unchanged one
+  // renders identically; tiers fit the level; no object changes twice running (rounds wrap);
+  // everything stays in the frame without overlaps; and 40 to 70% of rounds have a change.
+  secondLook: async (levels, seeds) => {
+    const t = window.__t, fails = [], px = { 1: [], 2: [], 3: [] }, maxTier = { easy: 1, medium: 2, hard: 3 };
+    const cw = 2 * t.W, ch = 2 * t.VH, cv = document.createElement("canvas");
+    cv.width = cw; cv.height = ch;
+    const ctx = cv.getContext("2d", { willReadFrequently: true });
+    const pixels = async (inner) => {
+      const img = new Image();
+      img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' + t.W + " " + t.VH + '" width="' + cw + '" height="' + ch + '">' + inner + "</svg>");
+      await img.decode();
+      ctx.clearRect(0, 0, cw, ch);
+      ctx.drawImage(img, 0, 0);
+      return ctx.getImageData(0, 0, cw, ch).data;
+    };
+    const differ = (a, b) => { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.max(Math.abs(a[i] - b[i]), Math.abs(a[i + 1] - b[i + 1]), Math.abs(a[i + 2] - b[i + 2])) > 40) n++; return n; };
+    const hit = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+    const layout = (objs, tag) => {
+      const live = objs.filter((o) => !o.gone), boxes = live.map(t.aabb);
+      boxes.forEach((b, i) => {
+        if (b.x < 0 || b.y < 0 || b.x + b.w > t.W || b.y + b.h > t.VH) fails.push(tag + live[i].type + " outside the frame");
+        for (let j = 0; j < i; j++) if (hit(b, boxes[j])) fails.push(tag + live[j].type + " overlaps " + live[i].type);
+      });
+    };
+    let rounds = 0, odds = 0;
+    for (const d of levels) for (let s = 1; s <= seeds; s++) {
+      const P = t.generate(d, s), tag = d + " seed " + s + ": ", n = P.rounds.length;
+      if (JSON.stringify(t.generate(d, s)) !== JSON.stringify(P)) fails.push(tag + "not deterministic");
+      if (P.room.objs.length < 7 || P.room.objs.length > 9) fails.push(tag + P.room.objs.length + " objects");
+      layout(P.room.objs, tag);
+      const base = t.renderRoom(P.room), basePx = await pixels(base);
+      let last = null, tier3 = 0;
+      const lastOdd = [...P.rounds].reverse().find((r) => r.odd);
+      if (lastOdd) last = lastOdd.odd.slot;
+      for (let i = 0; i < n; i++) {
+        const r = P.rounds[i], svg = t.renderRoom(t.roomAt(P, i)), rt = tag + "round " + i + ": ";
+        rounds++;
+        if (!r.odd) { if (svg !== base) fails.push(rt + "unchanged round renders differently"); continue; }
+        const o = r.odd;
+        odds++;
+        if (o.tier < 1 || o.tier > maxTier[d]) fails.push(rt + "tier " + o.tier + " on " + d);
+        if (o.tier === 3) tier3++;
+        if (o.slot === last) fails.push(rt + "same object as the previous change");
+        last = o.slot;
+        if (svg === base) { fails.push(rt + o.kind + " renders the same as the baseline"); continue; }
+        layout(o.room.objs, rt);
+        if (o.kind !== "spin") {
+          const k = differ(basePx, await pixels(svg));
+          px[o.tier].push(k);
+          if (k < 20) fails.push(rt + o.kind + " changes only " + k + " pixels");
+        }
+      }
+      const frac = P.rounds.filter((r) => r.odd).length / n;
+      if (frac < 0.4 || frac > 0.7) fails.push(tag + Math.round(frac * 100) + "% of rounds changed");
+      if (d === "hard" && tier3 < 5) fails.push(tag + "only " + tier3 + " subtle changes");
+    }
+    const med = (a) => { const b = a.slice().sort((x, y) => x - y); return b.length ? b[Math.floor(b.length / 2)] : 0; };
+    if (!(med(px[1]) > med(px[2]) && med(px[2]) > med(px[3]))) fails.push("tiers not ordered by size: median pixels " + [1, 2, 3].map((k) => med(px[k])).join(", "));
+    return { fails, note: rounds + " rounds, " + odds + " changes (median pixels changed by tier " + [1, 2, 3].map((k) => med(px[k])).join(" / ") + ")" };
+  },
 };
 
 const PLAN = [
@@ -514,6 +578,7 @@ const PLAN = [
   ["morris", "morris", []],
   ["hex", "hex", []],
   ["spider", "spider", []],
+  ["second-look", "secondLook", [LEVELS, SEEDS]],
 ];
 
 const failures = [];

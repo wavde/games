@@ -5,7 +5,7 @@
 [![No build](https://img.shields.io/badge/build-none-ffd166?style=flat)](#run-locally)
 [![checks](https://github.com/wavde/games/actions/workflows/checks.yml/badge.svg)](https://github.com/wavde/games/actions/workflows/checks.yml)
 
-Forty-three games built with vanilla **HTML, CSS, and JavaScript**: daily logic puzzles, strategy games against an AI or a friend, solitaire, and arcade classics. No frameworks, no build step, no runtime dependencies. Retro-terminal look, mobile first, and it works offline once visited.
+Forty-four games built with vanilla **HTML, CSS, and JavaScript**: logic puzzles, brain teasers, board games against an AI or a friend, solitaire, and arcade classics. No frameworks, no build step, no runtime dependencies. Retro-terminal look, mobile first, and it works offline once visited.
 
 **▶ Play now: [wavde.github.io/games](https://wavde.github.io/games/)**
 
@@ -15,40 +15,65 @@ More detail per game: [docs/games.md](docs/games.md). What's next: [ROADMAP.md](
 
 ## The lineup
 
-### Daily puzzles (24)
+Every puzzle and teaser except minesweeper has a **daily** board (the same for everyone, from a hash of the UTC date, level, and game) at three levels, and **↻ new** rolls a random one. Logic puzzles have a solver-checked unique answer. Solving a daily ticks its card on the hub and counts toward your streak.
 
-Every daily puzzle has a solver-checked unique answer and three levels. A daily seed (hash of the UTC date, level, and game) gives everyone the same board each day; **↻ new** rolls a random one. Solving a daily ticks its card on the hub and counts toward your streak.
+### Number puzzles (6)
+
+Fill the grid with digits.
 
 | | Game | Highlights |
 |---|---|---|
 | ﹟ | **[mini-sudoku](mini-sudoku/)** | 6×6 with 2×3 boxes. Pencil marks, keyboard support. |
-| ☀ | **[tango](tango/)** | Suns & moons. No 3-in-a-row, balanced counts, `=` / `×` edge constraints. |
-| ♛ | **[queens](queens/)** | Non-attacking queens across colored regions. |
-| 🧵 | **[zip](zip/)** | Draw one Hamiltonian path through numbered waypoints in order. |
-| ▦ | **[patches](patches/)** | Partition the grid into rectangles: clue number = rectangle area. |
-| ▩ | **[nonogram](nonogram/)** | Paint the picture from run-length clues. Drag to fill or mark a line. |
-| ≡ | **[hashi](hashi/)** | Bridges: link numbered islands with up to two bridges each way, no crossings, one network. |
-| ✺ | **[akari](akari/)** | Light Up: place bulbs so every cell is lit, no bulb sees another, numbered walls get their count. |
-| ➰ | **[slitherlink](slitherlink/)** | Draw one closed loop through the dots; each number counts how many of its sides the loop uses. |
-| ★ | **[star-battle](star-battle/)** | Two stars in every row, column, and region; stars never touch, not even diagonally. |
+| ⧉ | **[jigsaw-sudoku](jigsaw-sudoku/)** | Sudoku with irregular regions, 6×6 / 8×8 / 9×9. Number pad, pencil notes. |
 | ∑ | **[kakuro](kakuro/)** | Cross sums: fill each run with distinct digits 1–9 adding up to its clue. Number pad, pencil notes. |
-| ▦ | **[hitori](hitori/)** | Shade cells so no number repeats in a row or column; shaded cells never touch and the rest stay connected. |
-| 🏝 | **[nurikabe](nurikabe/)** | Shade the sea so each island matches its number, the sea stays connected, and no 2×2 pool forms. |
 | ➗ | **[calcudoku](calcudoku/)** | Latin square with arithmetic cages (+ − × ÷). Number pad, pencil notes. |
 | 🏙 | **[skyscrapers](skyscrapers/)** | Latin square of tower heights; edge clues count how many towers each side can see. |
 | ＞ | **[futoshiki](futoshiki/)** | Latin square with greater-than signs between neighbours. Number pad, pencil notes. |
+
+### Grid puzzles (10)
+
+Shade cells or place marks until every rule holds.
+
+| | Game | Highlights |
+|---|---|---|
+| ♛ | **[queens](queens/)** | Non-attacking queens across colored regions. |
+| ★ | **[star-battle](star-battle/)** | Two stars in every row, column, and region; stars never touch, not even diagonally. |
+| ☀ | **[tango](tango/)** | Suns & moons. No 3-in-a-row, balanced counts, `=` / `×` edge constraints. |
+| ✺ | **[akari](akari/)** | Light Up: place bulbs so every cell is lit, no bulb sees another, numbered walls get their count. |
+| ▦ | **[hitori](hitori/)** | Shade cells so no number repeats in a row or column; shaded cells never touch and the rest stay connected. |
+| 🏝 | **[nurikabe](nurikabe/)** | Shade the sea so each island matches its number, the sea stays connected, and no 2×2 pool forms. |
 | ⛺ | **[tents](tents/)** | One tent beside each tree; tents never touch; row and column counts. |
-| ⧉ | **[jigsaw-sudoku](jigsaw-sudoku/)** | Sudoku with irregular regions, 6×6 / 8×8 / 9×9. Number pad, pencil notes. |
 | ▚ | **[norinori](norinori/)** | Shade two cells per region so the shading forms dominoes that never touch side-on. |
 | ⧈ | **[lits](lits/)** | Shade an L, I, T, or S in every region: all connected, no 2×2, matching shapes never touch. |
+| ▩ | **[nonogram](nonogram/)** | Paint the picture from run-length clues. Drag to fill or mark a line. |
+
+### Path puzzles (4)
+
+Draw lines, bridges, and regions.
+
+| | Game | Highlights |
+|---|---|---|
+| 🧵 | **[zip](zip/)** | Draw one Hamiltonian path through numbered waypoints in order. |
+| ≡ | **[hashi](hashi/)** | Bridges: link numbered islands with up to two bridges each way, no crossings, one network. |
+| ➰ | **[slitherlink](slitherlink/)** | Draw one closed loop through the dots; each number counts how many of its sides the loop uses. |
+| ▦ | **[patches](patches/)** | Partition the grid into rectangles: clue number = rectangle area. |
+
+### Brain teasers (6)
+
+Push, slide, deduce, and spot what changed.
+
+| | Game | Highlights |
+|---|---|---|
+| 👁 | **[second-look](second-look/)** | Night shift on a security camera: study the room, then report anything that changed (or call all clear). A new room every day; a wrong call resets your streak and shows what you missed. |
 | 📦 | **[sokoban](sokoban/)** | Push every box onto a goal. Generated rooms, always solvable, with a solver-computed par. Keys, swipe, or tap. |
 | 🔐 | **[code-breaker](code-breaker/)** | Mastermind-style. Daily code, 3 difficulties, best per difficulty. |
 | 💡 | **[lights-out](lights-out/)** | 5×5 toggle grid. Turn every light off. |
 | 🧩 | **[slide-15](slide-15/)** | Sliding tiles, 3×3 / 4×4 / 5×5. Daily scramble, undo, best moves. |
+| 💣 | **[minesweeper](minesweeper/)** | 9×9 / 16×16 / 20×20. First-click safe, long-press to flag; best time and won/played per level. Starts on Easy on phones. |
 
-### Versus (11)
+### Board games (11)
 
-Strategy games against an AI at three strengths. All but battleships can also be played by two people on one device or **online with a friend** (see below).
+Strategy against an AI at three strengths. All but battleships can also be played by two people on one device or **online with a friend** (see below).
 
 | | Game | Highlights |
 |---|---|---|
@@ -64,9 +89,9 @@ Strategy games against an AI at three strengths. All but battleships can also be
 | ⚓ | **[battleships](battleships/)** | Hunt the AI's hidden fleet before it sinks yours. Hunt/target, checkerboard, or heat-map AI; W–L record and fewest shots. |
 | ❌⭕ | **[tic-tac-toe](tic-tac-toe/)** | Unbeatable AI via full minimax. Play X or O, W–L–D record. |
 
-### Cards (3)
+### Solitaire (3)
 
-Solitaire with a daily deal, tap-or-drag moves, and unlimited undo.
+Patience games with a daily deal, tap-or-drag moves, and unlimited undo.
 
 | | Game | Highlights |
 |---|---|---|
@@ -74,17 +99,16 @@ Solitaire with a daily deal, tap-or-drag moves, and unlimited undo.
 | 🃏 | **[freecell](freecell/)** | Every card face up, four free cells, the classic numbered deals #1–32000. Multi-card moves, tap or drag, unlimited undo, a daily deal. |
 | 🕷 | **[spider](spider/)** | Two-deck solitaire: build king-to-ace runs of one suit to clear them. 1 / 2 / 4 suits, tap or drag, unlimited undo, a daily deal. |
 
-### Arcade (5)
+### Arcade (4)
 
-Quick games against the clock or the board.
+Quick games for a high score.
 
 | | Game | Highlights |
 |---|---|---|
 | 🔢 | **[2048](2048/)** | Slide & merge. Keys or swipe; best score and top tile kept. |
-| 💣 | **[minesweeper](minesweeper/)** | 9×9 / 16×16 / 20×20. First-click safe, long-press to flag; best time and won/played per level. Starts on Easy on phones. |
-| 🧠 | **[memory](memory/)** | 4×4 / 6×6 / 8×8. Timer, moves, and best time per size. |
 | 🐍 | **[snake](snake/)** | The arcade classic on a canvas. Wrap-around easy, walls and speed-ups on medium/hard; keys, swipe, or on-screen pad; best score per speed. |
 | 🧱 | **[breakout](breakout/)** | Paddle, ball, and a wall of bricks; endless levels that speed up. Mouse/touch, keys, or buttons; best score per speed. |
+| 🧠 | **[memory](memory/)** | 4×4 / 6×6 / 8×8. Timer, moves, and best time per size. |
 
 ---
 
@@ -112,7 +136,7 @@ Opening `index.html` straight from disk also works, except offline mode and onli
 
 ```
 games/
-├── index.html      hub: sections, today's dailies and streak, recent games, filter
+├── index.html      hub: seven sections, today's dailies and streak, recent games, filter
 ├── shared.css      design tokens, buttons, panels, light mode, @font-face
 ├── soft.css        the game pages' theme: board tokens, control bar, selects, online panel
 ├── gamekit.js      shared helpers (window.Gamekit), below
@@ -139,7 +163,7 @@ CI (`.github/workflows/checks.yml`) runs all of these on every push and pull req
 
 | Check | What it proves |
 |---|---|
-| `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 44 pages. |
+| `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 45 pages. |
 | `browser.mjs` | Every page loads without errors, opens its manual, and passes axe-core, fresh and with the manual open. |
 | `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1–7; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
 | `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board; every solved daily offers a well-formed share line; cached daily boards come back identical, still solvable, and are dropped the next day. |

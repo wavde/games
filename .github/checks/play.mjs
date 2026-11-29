@@ -9,7 +9,8 @@ import { startServer, launchBrowser } from "./lib.mjs";
 const LEVELS = ["easy", "medium", "hard"];
 
 // Plans run inside each game's closure, so they can use its variables and functions.
-// Step kinds: { cyc, k } click until ok(k); { click, button }; { key }; { drag: [selectors] }.
+// Step kinds: { cyc, k } click until ok(k); { click, button }; { key }; { drag: [selectors] };
+// { idle } waits until idle() is true; { mark } is a label that does nothing.
 /* eslint-disable no-undef */
 const PLANS = {
   calcudoku: { plan: () => ({ steps: [...P.solution].flatMap((d, i) => [{ click: '.cg-cell[data-i="' + i + '"]' }, { key: String(d) }]) }) },
@@ -124,17 +125,58 @@ const PLANS = {
     },
   },
   sokoban: {
+    // Push-level breadth-first search: a state is the boxes plus the player's reachable area
+    // (named by its smallest cell), so walking around is free and only pushes branch. The
+    // line is then replayed as walks (shortest paths) and pushes.
     plan: () => {
-      const n = L.n, D = [-n, n, -1, 1], KEY = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
-      const isGoal = (i) => (L.goal.length === n * n ? !!L.goal[i] : L.goal.includes(i));
-      const start = { p: player, b: [...box.keys()].filter((i) => box[i]) }, key = (s) => s.p + "|" + s.b.join(",");
-      const prev = new Map([[key(start), null]]), queue = [start];
-      while (queue.length) { const s = queue.shift();
-        if (s.b.every(isGoal)) { const keys = []; for (let k = key(s); prev.get(k); k = prev.get(k)[0]) keys.unshift(KEY[prev.get(k)[1]]); return { steps: keys.map((k) => ({ key: k })) }; }
-        for (let d = 0; d < 4; d++) { const q = s.p + D[d]; if (L.wall[q]) continue; let b = s.b;
-          if (b.includes(q)) { const t = q + D[d]; if (L.wall[t] || b.includes(t)) continue; b = b.map((x) => (x === q ? t : x)).sort((a, c) => a - c); }
-          const ns = { p: q, b }, k = key(ns); if (!prev.has(k)) { prev.set(k, [key(s), d]); queue.push(ns); } } }
-      return { steps: [] };
+      const n = L.n, N = n * n, D = [-n, n, -1, 1], KEY = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+      const isGoal = (i) => (L.goal.length === N ? !!L.goal[i] : L.goal.includes(i));
+      const occ = new Uint8Array(N);
+      const reach = (p) => { const seen = new Uint8Array(N), st = [p]; seen[p] = 1; let min = p;
+        while (st.length) { const x = st.pop(); if (x < min) min = x; for (const d of D) { const y = x + d; if (!seen[y] && !L.wall[y] && !occ[y]) { seen[y] = 1; st.push(y); } } }
+        return { seen, min }; };
+      const walk = (from, to) => { if (from === to) return []; const prev = new Int32Array(N).fill(-1), q = [from]; prev[from] = from;
+        for (let h = 0; h < q.length; h++) { const x = q[h]; for (let k = 0; k < 4; k++) { const y = x + D[k]; if (prev[y] < 0 && !L.wall[y] && !occ[y]) { prev[y] = x; q.push(y); } } }
+        const keys = []; for (let x = to; x !== from; x = prev[x]) keys.unshift(KEY[D.indexOf(x - prev[x])]); return keys; };
+      const startBoxes = [...box.keys()].filter((i) => box[i]);
+      const setOcc = (bs, v) => { for (const b of bs) occ[b] = v; };
+      setOcc(startBoxes, 1);
+      const k0 = startBoxes.join(",") + "|" + reach(player).min;
+      setOcc(startBoxes, 0);
+      const prev = new Map([[k0, null]]), q = [{ bs: startBoxes, p: player, k: k0 }];
+      let goal = null;
+      for (let h = 0; h < q.length && !goal; h++) {
+        const s = q[h];
+        setOcc(s.bs, 1);
+        const { seen } = reach(s.p);
+        for (let j = 0; j < s.bs.length && !goal; j++) for (let d = 0; d < 4; d++) {
+          const b = s.bs[j], from = b - D[d], to = b + D[d];
+          if (!seen[from] || L.wall[to] || occ[to]) continue;
+          const bs = s.bs.slice(); bs[j] = to; bs.sort((x, y) => x - y);
+          occ[b] = 0; occ[to] = 1;
+          const k = bs.join(",") + "|" + reach(b).min;
+          occ[to] = 0; occ[b] = 1;
+          if (prev.has(k)) continue;
+          prev.set(k, { k: s.k, from, d });
+          const ns = { bs, p: b, k };
+          if (bs.every(isGoal)) { goal = ns; break; }
+          q.push(ns);
+        }
+        setOcc(s.bs, 0);
+      }
+      if (!goal) return { steps: [] };
+      const pushes = [];
+      for (let k = goal.k; prev.get(k); k = prev.get(k).k) pushes.unshift(prev.get(k));
+      const keys = [], bs = startBoxes.slice();
+      let p = player;
+      for (const { from, d } of pushes) {
+        setOcc(bs, 1); keys.push(...walk(p, from)); setOcc(bs, 0);
+        const b = from + D[d];
+        bs[bs.indexOf(b)] = b + D[d];
+        keys.push(KEY[d]);
+        p = b;
+      }
+      return { steps: keys.map((k) => ({ key: k })) };
     },
   },
   "code-breaker": {
@@ -225,6 +267,23 @@ const PLANS = {
       return { steps: [{ drag: ['[data-key="t1-0"]', '[data-drop="0"]'], grab: true }, { drag: ['[data-key="t2-0"]', '[data-drop="0"]'], grab: true }] };
     },
     won: () => over,
+  },
+  // Starts the shift, then answers each feed from the round's own record: All clear for an
+  // unchanged room, the changed object's hit area otherwise. plan("wrong") first answers one
+  // feed right and the next one wrong (marked with { mark }), then plays a full streak.
+  "second-look": {
+    plan: (arg) => {
+      const steps = [], at = (i) => P.rounds[i % P.rounds.length].odd;
+      const answer = (i, right) => { const odd = at(i);
+        if (right) return odd ? { click: '[data-slot="' + odd.slot + '"] .slk-hit.main' } : { click: "#clear-btn" };
+        return odd ? { click: "#clear-btn" } : { click: '[data-slot="0"] .slk-hit.main' }; };
+      let i = phase === "baseline" ? 0 : round, need = P.goal - streak;
+      if (phase === "baseline") steps.push({ click: "#start-btn" }, { idle: true });
+      if (arg === "wrong") { steps.push(answer(i, true), { idle: true }, answer(i + 1, false), { mark: "reveal" }, { idle: true }); i += 2; need = P.goal; }
+      for (let k = 0; k < need; k++) steps.push(answer(i + k, true), { idle: true });
+      return { steps };
+    },
+    idle: () => phase === "round" || won,
   },
 };
 /* eslint-enable no-undef */
@@ -336,6 +395,28 @@ for (const game of Object.keys(PLANS).concat(Object.keys(BANKED))) {
   }
   for (const e of errors) failures.push(game + ": page error " + e);
   console.log((done.length === (PLANS[game]?.levels || LEVELS).length && !errors.length ? "ok   " : "FAIL ") + game + ": solved " + (done.join(", ") || "nothing") + " (" + ((Date.now() - t0) / 1000).toFixed(1) + " s)");
+  await page.close();
+}
+
+// Second Look: a wrong answer resets the streak and shows what was missed (outlined), and the
+// shift can still be won afterwards.
+if (!only.length || only.includes("second-look")) {
+  const { page, errors } = await openGame("second-look"), fails = [];
+  try {
+    await page.evaluate(() => document.querySelector('.chip[data-diff="easy"]').click());
+    await ready(page);
+    const steps = (await page.evaluate(() => window.__play.plan("wrong"))).steps, cut = steps.findIndex((s) => s.mark);
+    await run(page, steps.slice(0, cut));
+    const st = await page.evaluate(() => ({ status: document.getElementById("status").textContent, streak: document.getElementById("streak").textContent, marks: document.querySelectorAll(".slk-marks rect").length }));
+    if (!/^(Missed it: .+\.|Nothing had changed\.)/.test(st.status)) fails.push("no reveal message: " + st.status);
+    if (!/^Streak 0\//.test(st.streak)) fails.push("streak not reset: " + st.streak);
+    if (!st.marks) fails.push("nothing outlined");
+    await run(page, steps.slice(cut + 1));
+    await page.waitForFunction(() => window.__play.won(), { timeout: 10000 });
+  } catch (e) { fails.push(e.message.split("\n")[0]); }
+  for (const e of errors) fails.push("page error " + e);
+  for (const f of fails) failures.push("second-look wrong answer: " + f);
+  console.log((fails.length ? "FAIL " : "ok   ") + "second-look: a miss resets the streak and is revealed, then won");
   await page.close();
 }
 
