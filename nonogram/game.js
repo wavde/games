@@ -182,7 +182,7 @@
     syncAll();
   }
 
-  // Largest cell size (16–40px) at which the whole board, clues included, fits the panel.
+  // Largest cell size (16-40px) at which the whole board, clues included, fits the panel.
   function fitBoard() {
     if (!cellEls.length) return;
     const panel = boardEl.parentElement;

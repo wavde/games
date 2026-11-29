@@ -254,7 +254,7 @@
     fleetEl.setAttribute("aria-label", "Your fleet: " + afloat + " of 5 ships afloat; the AI has fired " + fired + " shots.");
     shotsEl.textContent = shots;
     const rec = store.getJSON("rec:" + diff, { w: 0, l: 0 });
-    recordEl.textContent = "W–L " + rec.w + "–" + rec.l;
+    recordEl.textContent = "W-L " + rec.w + "-" + rec.l;
     const best = store.getInt("best:" + diff, null);
     bestEl.textContent = best === null ? "-" : best;
     shuffleBtn.disabled = shots > 0 || over;
