@@ -88,6 +88,9 @@
     text-transform: uppercase;
   }
   .card .num.is-daily { color: var(--accent); }
+  /* Light mode's amber is too pale for 11px text; go a step darker. */
+  @media (prefers-color-scheme: light) { html:not([data-theme="dark"]) .card .num.is-daily { color: #7a5400; } }
+  html[data-theme="light"] .card .num.is-daily { color: #7a5400; }
   .card h3 {
     margin: 0 0 6px;
     font-size: 16px;
