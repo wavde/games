@@ -6,7 +6,7 @@
 import { startServer, launchBrowser } from "./lib.mjs";
 import fs from "node:fs";
 
-const DAYS = 60, RANDOM = 40, BUDGET_MS = 600;
+const DAYS = 60, RANDOM = 40, BUDGET_MS = 400;
 const only = process.argv.slice(2);
 const games = fs.readdirSync(".").filter((d) => fs.existsSync(d + "/game.js") && fs.readFileSync(d + "/game.js", "utf8").includes("Gamekit.puzzlePage(")).sort();
 

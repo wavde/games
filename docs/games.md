@@ -55,7 +55,7 @@ Logic-puzzle generators check uniqueness against a solver before returning (nono
 
 ## Generation speed
 
-Median / slowest time to build one board, in milliseconds, over the next 60 days of daily seeds plus 40 random ones, measured in desktop Chrome (a phone is roughly 4x slower). CI runs the same measurement (`.github/checks/perf.mjs`) and fails if any board takes over 600 ms. The slower generators also keep today's daily board in the browser (`cache: true` in their `puzzlePage` options), so a revisit is instant. Klondike's solver-checked deal takes about 1 / 190 ms (draw 1 is faster).
+Median / slowest time to build one board, in milliseconds, over the next 60 days of daily seeds plus 40 random ones, measured in desktop Chrome (a phone is roughly 4x slower). CI runs the same measurement (`.github/checks/perf.mjs`) and fails if any board takes over 400 ms. The slower generators also keep today's daily board in the browser (`cache: true` in their `puzzlePage` options), so a revisit is instant. Klondike's solver-checked deal takes about 1 / 190 ms (draw 1 is faster).
 
 | Game | Easy | Medium | Hard |
 |---|---|---|---|
