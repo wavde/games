@@ -165,14 +165,14 @@
   // Builds a board around a random full path, then makes it unique: while another solution
   // exists, wall off the edge where it first leaves the intended path (which rules it out for
   // good); once the tier's wall budget is spent, number that cell instead. Boards that need
-  // more clues than the tier allows are discarded.
+  // more clues than the tier allows are discarded, and the next path from the same seeded
+  // stream is tried until one board is proven unique.
   function generate(seed) {
     const rng = Gamekit.mulberry32(seed);
     const cfg = DIFFS[diff];
     N = cfg.N;
     const total = N * N;
-    let fallback = null;
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (;;) {
       const hp = hamiltonian(rng);
       if (!hp) continue;
       const positions = new Set([0, total - 1]);
@@ -229,12 +229,7 @@
         if (best.wall) walls.add(best.wall); else positions.add(best.number);
       }
       if (unique && positions.size <= cfg.maxK) return;
-      if (!fallback) fallback = { waypoints: [...positions].sort((a, b) => a - b).map(p => hp[p]), walls: new Set(walls) };
     }
-    // Practically unreachable: keep a valid (solvable) board even if not provably unique.
-    waypoints = fallback.waypoints;
-    walls = fallback.walls;
-    K = waypoints.length;
   }
 
   // generate() fills in N, K, waypoints and walls, so the shell's puzzle is just a marker.

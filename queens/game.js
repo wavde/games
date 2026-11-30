@@ -176,9 +176,11 @@
     return false;
   }
 
+  // Tries fresh boards from the same seeded stream until one has exactly one answer (almost
+  // always the first or second), so a board is never handed out unchecked.
   function generate(seed) {
     const rng = Gamekit.mulberry32(seed);
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (;;) {
       const qCols = placeQueens(rng);
       if (!qCols) continue;
       const reg = growRegions(qCols, rng);
@@ -187,10 +189,6 @@
         return { regions: reg, solution: qCols };
       }
     }
-    // Fallback: just return last attempt even if not unique.
-    const qCols = placeQueens(rng) || new Array(N).fill(0).map((_, i) => i);
-    const reg = growRegions(qCols, rng);
-    return { regions: reg, solution: qCols };
   }
 
   function start(p) {

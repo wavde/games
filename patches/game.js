@@ -141,10 +141,11 @@
     return count;
   }
 
+  // Tries fresh partitions from the same seeded stream until one has exactly one answer.
   function generate(seed) {
     const rng = Gamekit.mulberry32(seed);
     N = DIFFS[diff];
-    for (let attempt = 0; attempt < 80; attempt++) {
+    for (;;) {
       const rects = partition(rng);
       if (rects.length < 3) continue;
       const cs = rects.map(r => clueFor(r, rng));
@@ -156,9 +157,6 @@
         return;
       }
     }
-    // Fallback: just use last attempt
-    const rects = partition(rng);
-    clues = rects.map(r => clueFor(r, rng));
   }
 
   function start(P0, level) {

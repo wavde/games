@@ -201,18 +201,16 @@
     return !basic && countSolutions(P, 2, 20000) === 1;
   }
 
+  // Tries fresh networks from the same seeded stream until one is unique and fits the level.
   function generate(diffName, seed) {
     const { n, islands, extra, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 400; attempt++) {
+    for (;;) {
       const isl = layout(n, islands, extra, rng);
       if (isl.length < islands - 2) continue;
       const P = buildPuzzle(n, isl);
       if (fitsGrade(P, grade)) return P;
-      if (!fallback && countSolutions(P, 2, 20000) === 1) fallback = P;
     }
-    return fallback || buildPuzzle(n, layout(n, islands, extra, rng));
   }
 
   // ---------- game ----------

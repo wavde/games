@@ -316,11 +316,11 @@
   undoBtn.addEventListener("click", () => {
     if (thinking || mode === "online") return;
     if (history.length === 0) return;
-    // Undo last move; in AI mode, undo the pair so it's the player's turn again.
+    // Undo the last move; against the AI, keep undoing until it's the player's turn again
+    // (also after the AI's winning move, which used to leave the AI to move and stall).
     undoMove();
-    if (!twoPlayer() && !gameOver && history.length > 0) {
-      const last = history[history.length - 1];
-      if (last.p === humanIs) undoMove();
+    if (!twoPlayer()) {
+      while (history.length && (history.length % 2 === 0 ? P1 : P2) !== humanIs) undoMove();
     }
     gameOver = false;
     winLine = null;

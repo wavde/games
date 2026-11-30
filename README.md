@@ -15,7 +15,7 @@ More detail per game: [docs/games.md](docs/games.md). What's next: [ROADMAP.md](
 
 ## The lineup
 
-Every puzzle and teaser except minesweeper has a **daily** board (the same for everyone, from a hash of the UTC date, level, and game) at three levels, and **↻ new** rolls a random one. Logic puzzles have a solver-checked unique answer. Solving a daily ticks its card on the hub and counts toward your streak.
+Every puzzle and teaser except minesweeper has a **daily** board (the same for everyone, from a hash of the UTC date, level, and game) at three levels, and **↻ new** rolls a random one. Logic puzzles have a solver-checked unique answer and undo. Solving a daily ticks its card on the hub and counts toward your streak.
 
 ### Number puzzles (6)
 
@@ -36,7 +36,7 @@ Shade cells or place marks until every rule holds.
 
 | | Game | Highlights |
 |---|---|---|
-| ♛ | **[queens](queens/)** | Non-attacking queens across colored regions. |
+| ♛ | **[queens](queens/)** | One queen per row, column, and colored region; queens never touch, not even diagonally. Hint button. |
 | ★ | **[star-battle](star-battle/)** | Two stars in every row, column, and region; stars never touch, not even diagonally. |
 | ☀ | **[tango](tango/)** | Suns & moons. No 3-in-a-row, balanced counts, `=` / `×` edge constraints. |
 | ✺ | **[akari](akari/)** | Light Up: place bulbs so every cell is lit, no bulb sees another, numbered walls get their count. |
@@ -67,17 +67,17 @@ Push, slide, deduce, and spot what changed.
 | 👁 | **[second-look](second-look/)** | Night shift on a security camera: study the room, then report anything that changed (or call all clear). A new room every day; a wrong call resets your streak and shows what you missed. |
 | 📦 | **[sokoban](sokoban/)** | Push every box onto a goal. Generated rooms, always solvable, with a solver-computed par. Keys, swipe, or tap. |
 | 🔐 | **[code-breaker](code-breaker/)** | Mastermind-style. Daily code, 3 difficulties, best per difficulty. |
-| 💡 | **[lights-out](lights-out/)** | 5×5 toggle grid. Turn every light off. |
+| 💡 | **[lights-out](lights-out/)** | 5×5 toggle grid. Turn every light off. Undo, fewest moves per level. |
 | 🧩 | **[slide-15](slide-15/)** | Sliding tiles, 3×3 / 4×4 / 5×5. Daily scramble, undo, best moves. |
 | 💣 | **[minesweeper](minesweeper/)** | 9×9 / 16×16 / 20×20. First-click safe, long-press to flag; best time and won/played per level. Starts on Easy on phones. |
 
 ### Board games (11)
 
-Strategy against an AI at three strengths. All but battleships can also be played by two people on one device or **online with a friend** (see below).
+Strategy against an AI, at three strengths in all but tic-tac-toe (one unbeatable AI). All but battleships can also be played by two people on one device or **online with a friend** (see below).
 
 | | Game | Highlights |
 |---|---|---|
-| ♞ | **[chess](chess/)** | Full rules. Alpha-beta + piece-square-table engine, 3 levels, undo, flip, W-D-L record per level. |
+| ♞ | **[chess](chess/)** | Full rules, including draws by repetition, the 50-move rule, and insufficient material. Local 2P or alpha-beta AI with piece-square tables (depths 1/2/3); undo, flip, W-D-L record per level. |
 | ⛀ | **[checkers](checkers/)** | English draughts: forced jumps, multi-jumps, kings. Local 2P or alpha-beta AI (depths 2/4/8), W-L-D record. |
 | ⚫ | **[reversi](reversi/)** | Othello rules. Local 2P or alpha-beta AI (depths 1/3/5), W-L-D record. |
 | 🔴 | **[connect-four](connect-four/)** | Local 2P or alpha-beta AI (depths 2/4/6). |
@@ -87,7 +87,7 @@ Strategy against an AI at three strengths. All but battleships can also be playe
 | ◎ | **[mancala](mancala/)** | Kalah: sow seeds, chain extra turns, capture across the board. Local 2P or alpha-beta AI, W-L-D record. |
 | ▢ | **[dots-and-boxes](dots-and-boxes/)** | 3×3 / 4×4 / 5×5 boxes. Local 2P or chain-aware AI, W-L-D record. |
 | ⚓ | **[battleships](battleships/)** | Hunt the AI's hidden fleet before it sinks yours. Hunt/target, checkerboard, or heat-map AI; W-L record and fewest shots. |
-| ❌⭕ | **[tic-tac-toe](tic-tac-toe/)** | Unbeatable AI via full minimax. Play X or O, W-L-D record. |
+| ❌⭕ | **[tic-tac-toe](tic-tac-toe/)** | Local 2P or an unbeatable full-minimax AI. Play X or O, W-D-L record. |
 
 ### Solitaire (3)
 
@@ -118,7 +118,7 @@ Quick games for a high score.
 - **Online two-player, no server**: pick *Online with a friend* in a versus game to get an invite link. Your friend opens it and sends back a reply code, and the two browsers connect directly over WebRTC (`net.js`). The host moves first. Networks that block direct connections can't connect.
 - **Offline and installable**: a service worker (`sw.js`) caches the whole site (~1 MB) on the first visit; after that every game works with no connection, and the manifest makes it installable on phones and desktops.
 - **Help pages**: every game has a `? man` button that opens a Unix-style manual (name, rules, controls, strategy). It opens by itself on a first visit; close it with Esc, `q`, or a tap outside.
-- **Keyboard play**: every board is one Tab stop; arrow keys move, Enter/Space plays, and F/X flags or marks where a game has a second action.
+- **Keyboard play**: most boards are one Tab stop; arrow keys move, Enter/Space plays, and F/X flags or marks where a game has a second action. 2048, snake, breakout, slide-15, sokoban, mini-sudoku, and code-breaker read their keys anywhere on the page instead.
 - **Accessible**: every control has an accessible name and toggles expose `aria-pressed`; axe-core finds no violations on any page.
 - **Look**: Fira Mono (self-hosted, no third-party requests), amber and mint on near-black, 1px hairlines. The hub follows the system light/dark setting or a footer toggle; game pages use a warm-dark theme with light "paper" puzzle boards.
 
@@ -165,7 +165,7 @@ CI (`.github/workflows/checks.yml`) runs all of these on every push and pull req
 |---|---|
 | `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 45 pages. |
 | `browser.mjs` | Every page loads without errors, opens its manual, and passes axe-core, fresh and with the manual open. |
-| `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1-7; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
+| `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1-9; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
 | `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board; every solved daily offers a well-formed share line; cached daily boards come back identical, still solvable, and are dropped the next day. |
 | `online.mjs` | Two browsers connect through the real invite and reply-code flow, play each of the ten online-capable versus games to the end with both boards identical after every move, start a new game, and handle a player leaving. |
 | `offline.mjs` | `sw.js` lists every site file, and with the server stopped the hub and every game still load from the cache. |

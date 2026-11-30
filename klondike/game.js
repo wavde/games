@@ -154,14 +154,14 @@
     return { won: w, complete: w || !out, nodes, line: line.reverse() };
   }
 
-  // The first deal from this seed that the solver can win.
+  // The first deal from this seed that the solver can win; keeps deriving deals until one is
+  // proven, so every deal handed out can be won.
   const BUDGET = 6000;
   function deal(seed, n) {
-    for (let k = 0; k < 40; k++) {
+    for (let k = 0; ; k++) {
       const S = dealFrom(Gamekit.mulberry32((seed + Math.imul(k, 0x9e3779b9)) >>> 0));
       if (solve(S, n, BUDGET).won) return S;
     }
-    return dealFrom(Gamekit.mulberry32(seed));
   }
 
   // ---------- game ----------

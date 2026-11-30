@@ -167,16 +167,15 @@
   }
 
   // Start fully clued, then hide numbers one at a time while the grade still holds.
-  // Medium and hard must also need more than the direct rules.
+  // Medium and hard must also need more than the direct rules. Fresh layouts from the same
+  // seeded stream are tried until one passes.
   function generate(diffName, seed) {
     const { n, density, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null, last = null;
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (;;) {
       const cell = layout(n, density, rng);
       if (!cell) continue;
       let P = buildPuzzle(n, cell);
-      last = P;
       if (!fits(P, grade)) continue;
       for (const w of Gamekit.shuffle(P.numbered.slice(), rng)) {
         const saved = cell[w];
@@ -185,9 +184,7 @@
         if (fits(P2, grade)) P = P2; else cell[w] = saved;
       }
       if (grade === "basic" || !basicSolve(P)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback || last;
   }
 
   // ---------- game ----------

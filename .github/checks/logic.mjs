@@ -1,8 +1,8 @@
 // Logic checks: rules engines, AIs, and puzzle generators, run against the real game code.
 // The test server appends a hook to each game.js that exposes named internals on window.__t,
 // so nothing in the site ships test code. Seeds are fixed, so failures reproduce.
-//  - every generated logic puzzle (3 levels × SEEDS boards) has exactly one solution, and the
-//    graded ones still need the technique their level promises
+//  - every generated logic puzzle (3 levels × SEEDS boards, more for the fast generators) has
+//    exactly one solution, and the graded ones still need the technique their level promises
 //  - checkers matches published perft counts; mancala matches an independent Kalah model;
 //    the checkers, battleships, and mancala AIs only ever play legal moves; sokoban par is exact;
 //    every klondike deal's winning line replays as legal moves; freecell, morris, and hex rules
@@ -15,6 +15,10 @@ import { ROOT, startServer, launchBrowser } from "./lib.mjs";
 
 const SEEDS = 10;
 const LEVELS = ["easy", "medium", "hard"];
+// Seeds 1..n plus extras. Fast generators get a wider sweep. On hard, the queens extras used to
+// run out of attempts and fall back to a board with two answers, so they must stay unique.
+const range = (n, ...extra) => [...Array.from({ length: n }, (_, i) => i + 1), ...extra];
+const QUEENS_RETRY_SEEDS = [2326, 5502, 8622, 8783, 8983];
 
 // Internals to expose per game; `extra` runs inside the game's closure.
 const EXPOSE = {
@@ -63,16 +67,17 @@ const browser = await launchBrowser();
 // Each check runs in the page and returns { fails: [...], note }.
 const CHECKS = {
   // Graded generators: own exhaustive solver with a large budget, plus the grade predicate.
+  // `seeds` is a count (1..seeds) or a list.
   graded: (levels, seeds, solverName, gradeName) => {
-    const t = window.__t, fails = [];
-    for (const d of levels) for (let s = 1; s <= seeds; s++) {
+    const t = window.__t, fails = [], list = Array.isArray(seeds) ? seeds : Array.from({ length: seeds }, (_, i) => i + 1);
+    for (const d of levels) for (const s of list) {
       const P = t.generate(d, s);
       const r = solverName === "countSolutions" ? t.countSolutions(P, 2, 2e6) : t.findSolutions(P, 2, 2e7);
       const unique = typeof r === "number" ? r === 1 : r.complete && r.sols.length === 1;
       if (!unique) fails.push(d + " seed " + s + ": not unique");
       if (!t[gradeName](P, t.DIFFS[d].grade)) fails.push(d + " seed " + s + ": wrong grade");
     }
-    return { fails, note: levels.length * seeds + " boards" };
+    return { fails, note: levels.length * list.length + " boards" };
   },
   zip: (levels, seeds) => {
     const t = window.__t, fails = [];
@@ -100,10 +105,10 @@ const CHECKS = {
     return { fails, note: levels.length * seeds + " boards" };
   },
   simpleUnique: (levels, seeds, game) => {
-    const t = window.__t, fails = [];
+    const t = window.__t, fails = [], list = Array.isArray(seeds) ? seeds : Array.from({ length: seeds }, (_, i) => i + 1);
     for (const d of levels) {
       t.setDiff(d);
-      for (let s = 1; s <= seeds; s++) {
+      for (const s of list) {
         const p = t.generate(s);
         let n;
         if (game === "queens") n = t.countSolutions(p.regions, 2);
@@ -113,11 +118,11 @@ const CHECKS = {
         if (n !== 1) fails.push(d + " seed " + s + ": " + n + " solutions");
       }
     }
-    return { fails, note: levels.length * seeds + " boards" };
+    return { fails, note: levels.length * list.length + " boards" };
   },
   checkers: () => {
     const t = window.__t, fails = [];
-    const want = [1, 7, 49, 302, 1469, 7361, 36768, 179740];
+    const want = [1, 7, 49, 302, 1469, 7361, 36768, 179740, 845931, 3963680];
     const perft = (b, s, d) => {
       const ms = t.legalMoves(b, s);
       if (d === 1) return ms.length;
@@ -138,7 +143,7 @@ const CHECKS = {
       b = t.applyMove(b, m);
       s = 3 - s;
     }
-    return { fails, note: "perft 1-7, AI self-play " + ply + " plies" };
+    return { fails, note: "perft 1-9, AI self-play " + ply + " plies" };
   },
   mancala: () => {
     const t = window.__t, fails = [];
@@ -549,9 +554,9 @@ const CHECKS = {
 };
 
 const PLAN = [
-  ["akari", "graded", [LEVELS, SEEDS, "countSolutions", "fits"]],
+  ["akari", "graded", [LEVELS, range(100), "countSolutions", "fits"]],
   ["slitherlink", "graded", [LEVELS, SEEDS, "countSolutions", "fits"]],
-  ["hashi", "graded", [LEVELS, SEEDS, "countSolutions", "fitsGrade"]],
+  ["hashi", "graded", [LEVELS, range(300), "countSolutions", "fitsGrade"]],
   ["star-battle", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
   ["kakuro", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
   ["hitori", "graded", [LEVELS, SEEDS, "countSolutions", "fits"]],
@@ -563,17 +568,17 @@ const PLAN = [
   ["jigsaw-sudoku", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
   ["zip", "zip", [LEVELS, SEEDS]],
   ["nonogram", "nonogram", [LEVELS, SEEDS]],
-  ["queens", "simpleUnique", [LEVELS, SEEDS, "queens"]],
+  ["queens", "simpleUnique", [LEVELS, range(300, ...QUEENS_RETRY_SEEDS), "queens"]],
   ["tango", "simpleUnique", [LEVELS, SEEDS, "tango"]],
   ["mini-sudoku", "simpleUnique", [LEVELS, SEEDS, "mini-sudoku"]],
-  ["patches", "simpleUnique", [LEVELS, SEEDS, "patches"]],
+  ["patches", "simpleUnique", [LEVELS, range(300), "patches"]],
   ["checkers", "checkers", []],
   ["mancala", "mancala", []],
   ["battleships", "battleships", []],
   ["sokoban", "sokoban", [LEVELS, 4]],
   ["snake", "snake", []],
   ["breakout", "breakout", []],
-  ["klondike", "klondike", [SEEDS]],
+  ["klondike", "klondike", [100]],
   ["freecell", "freecell", []],
   ["morris", "morris", []],
   ["hex", "hex", []],

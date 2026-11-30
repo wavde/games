@@ -31,6 +31,11 @@ jobs:
       - name: HTML validation
         run: .github/checks/node_modules/.bin/html-validate --config .github/checks/htmlvalidate.json index.html */index.html
 
+      - name: Inventory checks
+        run: node .github/checks/inventory.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
       - name: Browser + accessibility checks
         run: node .github/checks/browser.mjs
 

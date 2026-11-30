@@ -254,16 +254,15 @@
   }
 
   // Start fully clued, then blank numbers one at a time while the grade still holds.
-  // Medium and hard must also need more than the direct rules.
+  // Medium and hard must also need more than the direct rules. Fresh loops from the same
+  // seeded stream are tried until one passes.
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed), G = geometry(n);
-    let fallback = null, last = null;
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (;;) {
       const sol = randomLoop(G, rng);
       const clue = G.cellEdges.map((es) => es.reduce((s, e) => s + sol[e], 0));
       let P = puzzle(G, clue);
-      last = P;
       if (!fits(P, grade)) continue;
       for (const k of Gamekit.shuffle(Array.from({ length: n * n }, (_, i) => i), rng)) {
         const saved = clue[k];
@@ -272,9 +271,7 @@
         if (fits(P2, grade)) P = P2; else clue[k] = saved;
       }
       if (grade === "basic" || !basicSolve(P)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback || last;
   }
 
   // ---------- game ----------
