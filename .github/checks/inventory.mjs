@@ -7,6 +7,7 @@
 //  - README has one lineup row per game and docs/games.md one build-notes row per game
 //  - every page's canonical/og:url, description == og:description, body class, and manual id
 //  - each daily puzzle has a play-through plan and each online game an online check
+//  - every check script runs in CI and has a README row
 //  - no em or en dashes in any tracked text file
 //  - the GitHub "About" description states the right count and has no dashes either
 //    (set GITHUB_TOKEN to avoid API rate limits; offline runs skip it with a warning)
@@ -62,6 +63,9 @@ if (order(readmeSections) !== order(hubSections)) fail("README lineup and hub se
 const docs = read("docs/games.md");
 const notes = docs.slice(docs.indexOf("## Build notes"));
 same("docs/games.md build notes", [...notes.matchAll(/^\| \*\*([\w-]+)\*\* \|/gm)].map((m) => m[1]), games);
+const speed = docs.slice(docs.indexOf("## Generation speed"), docs.indexOf("\n## ", docs.indexOf("## Generation speed") + 5));
+same("docs/games.md generation speed table", [...speed.matchAll(/^\| ([\w-]+) \| \d/gm)].map((m) => m[1]),
+  games.filter((g) => read(g + "/game.js").includes("Gamekit.puzzlePage(")));
 
 // Count claims in prose. A number before "games" must be a real count: all games, a section,
 // the online games, or the daily ones.
@@ -106,6 +110,13 @@ for (const g of games) {
   const js = read(g + "/game.js");
   if (js.includes("Gamekit.puzzlePage(") && !hasKey(plays, g)) fail(g + ": daily puzzle with no play-through plan in play.mjs");
   if (js.includes("Net.attach(") && !hasKey(online, g)) fail(g + ": online play with no entry in online.mjs");
+}
+
+// Every check script runs in CI and is documented in the README's checks table.
+const workflow = read(".github/workflows/checks.yml");
+for (const f of fs.readdirSync(".github/checks").filter((f) => f.endsWith(".mjs") && f !== "lib.mjs" && !f.startsWith("eslint"))) {
+  if (!workflow.includes("node .github/checks/" + f)) fail(".github/workflows/checks.yml doesn't run " + f);
+  if (!readme.includes("| `" + f + "` |")) fail("README checks table has no row for " + f);
 }
 
 // No em or en dashes in tracked text.

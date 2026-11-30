@@ -85,27 +85,35 @@
   // cells have split into separate pieces.
   function findSolutions(limit, budget, avoid) {
     const total = N * N;
+    // Open neighbours (no wall between) of each cell in neighbors() order, 4 slots per cell,
+    // and each cell's colour on the checkerboard. Kept flat so the search never allocates.
+    const adj = new Int16Array(total * 4), nAdj = new Uint8Array(total), colour = new Uint8Array(total);
+    for (let c = 0; c < total; c++) {
+      colour[c] = (Math.floor(c / N) + c % N) & 1;
+      for (const m of neighbors(c)) if (!blocked(c, m)) adj[c * 4 + nAdj[c]++] = m;
+    }
     const visited = new Uint8Array(total);
     const order = new Int16Array(total).fill(-1);
     waypoints.forEach((w, k) => { order[w] = k; });
     const end = waypoints[K - 1];
     const path = [waypoints[0]];
     const sols = [];
-    let nextWp = 1;
+    const seen = new Int32Array(total), stack = new Int16Array(total);
+    let nextWp = 1, stamp = 0;
 
     // Returns false if the position is dead, -1 if any move may work, or the one cell the
     // path is forced to enter next.
     function viable(head) {
       let first = -1, free = 0, same = 0, forced = -1, endViaHeadOnly = false;
-      const hc = (Math.floor(head / N) + head % N) & 1;
+      const hc = colour[head];
       for (let c = 0; c < total; c++) {
         if (visited[c]) continue;
         free++;
         if (first < 0) first = c;
-        if (((Math.floor(c / N) + c % N) & 1) === hc) same++;
+        if (colour[c] === hc) same++;
         let d = 0, touchesHead = false;
-        for (const m of neighbors(c)) {
-          if (blocked(c, m)) continue;
+        for (let j = c * 4, je = j + nAdj[c]; j < je; j++) {
+          const m = adj[j];
           if (m === head) { d++; touchesHead = true; } else if (!visited[m]) d++;
         }
         if (d < (c === end ? 1 : 2)) return false;
@@ -121,18 +129,35 @@
       if (endViaHeadOnly && free > 1) return false;
       // The rest of the path alternates colours starting with the colour opposite the head.
       if (same !== Math.floor(free / 2)) return false;
-      const seen = new Uint8Array(total), stack = [first];
-      seen[first] = 1;
-      let reached = 1;
-      while (stack.length) {
-        const c = stack.pop();
-        for (const m of neighbors(c)) {
-          if (visited[m] || seen[m] || blocked(c, m)) continue;
-          seen[m] = 1; reached++; stack.push(m);
+      stamp++;
+      seen[first] = stamp;
+      stack[0] = first;
+      let top = 1, reached = 1;
+      while (top) {
+        const c = stack[--top];
+        for (let j = c * 4, je = j + nAdj[c]; j < je; j++) {
+          const m = adj[j];
+          if (visited[m] || seen[m] === stamp) continue;
+          seen[m] = stamp; reached++; stack[top++] = m;
         }
       }
       if (reached !== free) return false;
       return forced;
+    }
+
+    // Returns false once the search should stop.
+    function tryMove(n, len) {
+      if (visited[n]) return true;
+      const o = order[n];
+      if (o >= 0 && o !== nextWp) return true;
+      if (n === end && len + 1 !== total) return true;
+      budget--;
+      visited[n] = 1; path.push(n);
+      if (o >= 0) nextWp++;
+      step(n, len + 1);
+      if (o >= 0) nextWp--;
+      visited[n] = 0; path.pop();
+      return sols.length < limit && budget >= 0;
     }
 
     function step(cur, len) {
@@ -140,21 +165,16 @@
       if (len === total) { sols.push(path.slice()); return; }
       const v = viable(cur);
       if (v === false) return;
-      let moves = v >= 0 ? [v] : neighbors(cur);
-      if (avoid && v < 0) moves = moves.slice().sort((a, b) => (a === avoid[len]) - (b === avoid[len]));
-      for (const n of moves) {
-        if (visited[n] || blocked(cur, n)) continue;
-        const o = order[n];
-        if (o >= 0 && o !== nextWp) continue;
-        if (n === end && len + 1 !== total) continue;
-        budget--;
-        visited[n] = 1; path.push(n);
-        if (o >= 0) nextWp++;
-        step(n, len + 1);
-        if (o >= 0) nextWp--;
-        visited[n] = 0; path.pop();
-        if (sols.length >= limit || budget < 0) return;
+      if (v >= 0) { tryMove(v, len); return; }
+      // The intended path's next cell goes last, so alternatives surface first.
+      const skip = avoid ? avoid[len] : -1;
+      let late = false;
+      for (let j = cur * 4, je = j + nAdj[cur]; j < je; j++) {
+        const n = adj[j];
+        if (n === skip) { late = true; continue; }
+        if (!tryMove(n, len)) return;
       }
+      if (late) tryMove(skip, len);
     }
 
     visited[waypoints[0]] = 1;

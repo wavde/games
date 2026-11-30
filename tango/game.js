@@ -178,13 +178,12 @@
   function generate(seed) {
     const rng = Gamekit.mulberry32(seed);
     const conf = DIFFS[diff];
-    // Fill valid grid
+    // Fill a valid grid; the filler backtracks over every choice, so it always finds one.
     let sol = null;
-    for (let tries = 0; tries < 20; tries++) {
+    while (!sol) {
       const g = new Uint8Array(N * N);
-      if (fillGrid(g, rng)) { sol = g; break; }
+      if (fillGrid(g, rng)) sol = g;
     }
-    if (!sol) sol = new Uint8Array(N * N); // unlikely fallback
 
     // Pick edge set: start empty; try adding edges that remain consistent with sol.
     const allEdges = Gamekit.shuffle(allAdjEdges(), rng);

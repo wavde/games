@@ -43,102 +43,230 @@
     return { comp, info };
   }
 
+  // Flat neighbour and 2×2 lists plus reusable buffers per board size, so the solver's hot
+  // loops neither allocate nor chase nested arrays.
+  const WORK = [];
+  function workOf(n) {
+    if (WORK[n]) return WORK[n];
+    const N = n * n, nearAt = new Int16Array(N + 1), nb = [], block = [];
+    for (let i = 0; i < N; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      if (r > 0) nb.push(i - n);
+      if (r < n - 1) nb.push(i + n);
+      if (c > 0) nb.push(i - 1);
+      if (c < n - 1) nb.push(i + 1);
+      nearAt[i + 1] = nb.length;
+      if (r < n - 1 && c < n - 1) block.push(i, i + 1, i + n, i + n + 1);
+    }
+    const I16 = () => new Int16Array(N), U8 = () => new Uint8Array(N);
+    return (WORK[n] = {
+      nearAt, near: Int16Array.from(nb), block: Int16Array.from(block),
+      comp: I16(), cells: I16(), from: new Int16Array(N + 1), clue: I16(), clues: U8(), mark: I16(),
+      reach: U8(), dist: I16(), queue: I16(), seen: U8(), stack: I16(), low: I16(), parent: I16(), next: U8(), sea: U8(), cut: U8(),
+      flag: U8(), sunk: I16(),
+    });
+  }
+
   // Every sea cell reachable from every other through cells that aren't land.
   function seaConnected(P, v) {
-    const N = P.n * P.n;
+    const N = P.n * P.n, { nearAt, near, seen, stack } = workOf(P.n);
     let start = -1, seas = 0;
     for (let i = 0; i < N; i++) if (v[i] === 0) { seas++; if (start < 0) start = i; }
     if (start < 0) return true;
-    const seen = new Uint8Array(N), stack = [start];
+    seen.fill(0);
     seen[start] = 1;
-    let found = 0;
-    while (stack.length) {
-      const x = stack.pop();
+    stack[0] = start;
+    let top = 1, found = 0;
+    while (top) {
+      const x = stack[--top];
       if (v[x] === 0) found++;
-      for (const y of P.near[x]) if (!seen[y] && v[y] !== 1) { seen[y] = 1; stack.push(y); }
+      for (let t = nearAt[x]; t < nearAt[x + 1]; t++) { const y = near[t]; if (!seen[y] && v[y] !== 1) { seen[y] = 1; stack[top++] = y; } }
     }
     return found === seas;
   }
 
-  // Applies forced cells to a fixpoint; false on contradiction.
+  // landComponents into the work buffers: comp[i] = id or -1, island id's cells are
+  // cells[from[id]..from[id + 1]), clue[id] its numbered cell (or -1), clues[id] how many.
+  // Returns the island count.
+  function islands(P, v, W) {
+    const N = P.n * P.n, { nearAt, near, comp, cells, from, clue, clues } = W;
+    comp.fill(-1);
+    let count = 0, len = 0;
+    for (let s = 0; s < N; s++) {
+      if (v[s] !== 1 || comp[s] >= 0) continue;
+      const id = count++;
+      from[id] = len;
+      cells[len++] = s;
+      comp[s] = id;
+      let c = -1, k = 0;
+      for (let q = from[id]; q < len; q++) {
+        const x = cells[q];
+        if (P.clue[x]) { c = x; k++; }
+        for (let t = nearAt[x]; t < nearAt[x + 1]; t++) { const y = near[t]; if (v[y] === 1 && comp[y] < 0) { comp[y] = id; cells[len++] = y; } }
+      }
+      clue[id] = c;
+      clues[id] = k;
+    }
+    from[count] = len;
+    return count;
+  }
+
+  // Unknown cells whose landing would cut the sea in two, marked in W.cut: cut vertices of the
+  // graph of non-land cells that separate some sea cell from the first one (depth-first search
+  // with low links). Marking them all at once finds the same cells as trying each in turn, since
+  // turning one of them to sea never changes whether another one cuts the sea.
+  function seaCuts(P, v, W) {
+    const N = P.n * P.n, { nearAt, near, dist: disc, low, parent, next, sea, cut, stack } = W;
+    disc.fill(-1);
+    cut.fill(0);
+    let root = -1;
+    for (let i = 0; i < N && root < 0; i++) if (v[i] === 0) root = i;
+    if (root < 0) return;
+    let top = 0, time = 0;
+    disc[root] = low[root] = time++;
+    next[root] = 0;
+    sea[root] = 1;
+    stack[top++] = root;
+    while (top) {
+      const x = stack[top - 1], t = nearAt[x] + next[x];
+      if (t < nearAt[x + 1]) {
+        next[x]++;
+        const y = near[t];
+        if (v[y] === 1) continue;
+        if (disc[y] < 0) {
+          disc[y] = low[y] = time++;
+          parent[y] = x;
+          next[y] = 0;
+          sea[y] = v[y] === 0 ? 1 : 0;
+          stack[top++] = y;
+        } else if (y !== parent[x] && disc[y] < low[x]) low[x] = disc[y];
+        continue;
+      }
+      top--;
+      if (x === root) continue;
+      const p = parent[x];
+      if (low[x] < low[p]) low[p] = low[x];
+      if (sea[x]) {
+        sea[p] = 1;
+        if (low[x] >= disc[p] && v[p] === -1) cut[p] = 1;
+      }
+    }
+  }
+
+  // Applies forced cells to a fixpoint; false on contradiction. The rules run in a fixed order,
+  // starting over after any change, as if every pass ran them all from the top. Passes that
+  // can't change anything are skipped: islands only change when a cell turns to land, so after
+  // a cell turns to sea the island rules and the merge rule would find nothing new, and the
+  // 2×2 rule need only look at blocks holding a cell that just turned to sea.
   function propagate(P, v) {
-    const N = P.n * P.n;
+    const n = P.n, N = n * n, W = workOf(n), { nearAt, near, block, comp, cells, from, clue, clues, mark, reach, dist, queue, cut, flag, sunk } = W;
     for (;;) {
       let changed = false;
-      const { comp, info } = landComponents(P, v);
-      for (const isl of info) {
-        if (isl.clues > 1) return false;
-        if (isl.clue < 0) continue;
-        const want = P.clue[isl.clue];
-        if (isl.cells.length > want) return false;
-        if (isl.cells.length === want) {
-          for (const x of isl.cells) for (const y of P.near[x]) if (v[y] < 0) { v[y] = 0; changed = true; }
+      const count = islands(P, v, W);
+      for (let id = 0; id < count; id++) {
+        if (clues[id] > 1) return false;
+        if (clue[id] < 0) continue;
+        const want = P.clue[clue[id]], size = from[id + 1] - from[id];
+        if (size > want) return false;
+        if (size === want) {
+          for (let q = from[id]; q < from[id + 1]; q++) {
+            const x = cells[q];
+            for (let t = nearAt[x]; t < nearAt[x + 1]; t++) if (v[near[t]] < 0) v[near[t]] = 0;
+          }
         }
       }
-      if (changed) continue;
       // An unknown cell that would merge two numbered islands, or overfill one, is sea.
       for (let i = 0; i < N; i++) {
         if (v[i] !== -1) continue;
-        const ids = new Set();
-        for (const y of P.near[i]) if (comp[y] >= 0) ids.add(comp[y]);
-        let clue = -1, clues = 0, size = 1;
-        for (const id of ids) { size += info[id].cells.length; if (info[id].clue >= 0) { clue = info[id].clue; clues++; } }
-        if (clues > 1 || (clue >= 0 && size > P.clue[clue])) { v[i] = 0; changed = true; }
+        let c = -1, k = 0, size = 1, a = -1, b = -1, d = -1;
+        for (let t = nearAt[i]; t < nearAt[i + 1]; t++) {
+          const id = comp[near[t]];
+          if (id < 0 || id === a || id === b || id === d) continue;
+          if (a < 0) a = id; else if (b < 0) b = id; else d = id;
+          size += from[id + 1] - from[id];
+          if (clue[id] >= 0) { c = clue[id]; k++; }
+        }
+        if (k > 1 || (c >= 0 && size > P.clue[c])) v[i] = 0;
       }
-      if (changed) continue;
-      for (const b of P.blocks) {
-        let sea = 0, unk = -1, k = 0;
-        for (const x of b) { if (v[x] === 0) sea++; else if (v[x] < 0) { unk = x; k++; } }
-        if (sea === 4) return false;
-        if (sea === 3 && k === 1) { v[unk] = 1; changed = true; }
+      // mark[y]: the numbered island next to y, -1 if none, -2 if more than one.
+      for (let y = 0; y < N; y++) {
+        let m = -1;
+        for (let t = nearAt[y]; t < nearAt[y + 1]; t++) {
+          const id = comp[near[t]];
+          if (id < 0 || clue[id] < 0 || id === m) continue;
+          m = m === -1 ? id : -2;
+          if (m === -2) break;
+        }
+        mark[y] = m;
       }
-      if (changed) continue;
-      // Reach: how far each unfinished numbered island could still grow. Cells next to another
-      // numbered island can't join it. Unknown cells no island can reach are sea.
-      const reach = new Uint8Array(N);
-      for (const isl of info) {
-        if (isl.clue < 0) continue;
-        const left = P.clue[isl.clue] - isl.cells.length, id = comp[isl.clue];
-        if (!left) { for (const x of isl.cells) reach[x] = 1; continue; }
-        const dist = new Int16Array(N).fill(-1), queue = [];
-        for (const x of isl.cells) { dist[x] = 0; queue.push(x); reach[x] = 1; }
-        let room = 0, exits = 0, exit = -1;
-        for (let q = 0; q < queue.length; q++) {
-          const x = queue[q];
-          if (dist[x] >= left) continue;
-          for (const y of P.near[x]) {
-            if (dist[y] >= 0 || v[y] === 0) continue;
-            if (P.near[y].some((z) => comp[z] >= 0 && comp[z] !== id && info[comp[z]].clue >= 0)) continue;
-            if (comp[y] >= 0 && info[comp[y]].clue >= 0) continue;
-            dist[y] = dist[x] + 1;
-            reach[y] = 1;
-            room++;
-            if (dist[y] === 1 && v[y] < 0) { exits++; exit = y; }
-            queue.push(y);
+      // From here until a cell turns to land, the islands above stay as they are.
+      let all = true;
+      for (;;) {
+        for (let q = 0, B = 0; q < block.length; q += 4, B++) {
+          if (!all && !flag[B]) continue;
+          flag[B] = 0;
+          let sea = 0, unk = -1, k = 0;
+          for (let t = q; t < q + 4; t++) { const x = block[t]; if (v[x] === 0) sea++; else if (v[x] < 0) { unk = x; k++; } }
+          if (sea === 4) return false;
+          if (sea === 3 && k === 1) { v[unk] = 1; changed = true; }
+        }
+        if (changed) break;
+        // Reach: how far each unfinished numbered island could still grow. Cells next to another
+        // numbered island can't join it. Unknown cells no island can reach are sea.
+        reach.fill(0);
+        for (let id = 0; id < count; id++) {
+          if (clue[id] < 0) continue;
+          const left = P.clue[clue[id]] - (from[id + 1] - from[id]);
+          if (!left) { for (let q = from[id]; q < from[id + 1]; q++) reach[cells[q]] = 1; continue; }
+          dist.fill(-1);
+          let len = 0;
+          for (let q = from[id]; q < from[id + 1]; q++) { const x = cells[q]; dist[x] = 0; queue[len++] = x; reach[x] = 1; }
+          let room = 0, exits = 0, exit = -1;
+          for (let q = 0; q < len; q++) {
+            const x = queue[q];
+            if (dist[x] >= left) continue;
+            for (let t = nearAt[x]; t < nearAt[x + 1]; t++) {
+              const y = near[t];
+              if (dist[y] >= 0 || v[y] === 0) continue;
+              if (mark[y] === -2 || (mark[y] >= 0 && mark[y] !== id)) continue;
+              if (comp[y] >= 0 && clue[comp[y]] >= 0) continue;
+              dist[y] = dist[x] + 1;
+              reach[y] = 1;
+              room++;
+              if (dist[y] === 1 && v[y] < 0) { exits++; exit = y; }
+              queue[len++] = y;
+            }
+          }
+          if (room < left) return false;
+          if (exits === 1) {
+            let touches = false;
+            for (let q = from[id]; q < from[id + 1] && !touches; q++) {
+              const x = cells[q];
+              for (let t = nearAt[x]; t < nearAt[x + 1]; t++) if (v[near[t]] === 1 && comp[near[t]] !== id) { touches = true; break; }
+            }
+            if (!touches && v[exit] < 0) { v[exit] = 1; changed = true; }
           }
         }
-        if (room < left) return false;
-        if (exits === 1 && !isl.cells.some((x) => P.near[x].some((y) => v[y] === 1 && comp[y] !== id))) {
-          if (v[exit] < 0) { v[exit] = 1; changed = true; }
+        if (changed) break;
+        let ns = 0;
+        for (let i = 0; i < N; i++) {
+          if (reach[i]) continue;
+          if (v[i] === 1) return false;
+          if (v[i] < 0) { v[i] = 0; sunk[ns++] = i; }
+        }
+        if (!ns) {
+          if (!seaConnected(P, v)) return false;
+          // A cell whose landing would cut the sea in two is sea.
+          seaCuts(P, v, W);
+          for (let i = 0; i < N; i++) if (cut[i]) { v[i] = 0; sunk[ns++] = i; }
+          if (!ns) return true;
+        }
+        all = false;
+        for (let s = 0; s < ns; s++) {
+          const r = Math.floor(sunk[s] / n), c = sunk[s] % n;
+          for (let br = r - 1; br <= r; br++) for (let bc = c - 1; bc <= c; bc++) if (br >= 0 && bc >= 0 && br < n - 1 && bc < n - 1) flag[br * (n - 1) + bc] = 1;
         }
       }
-      if (changed) continue;
-      for (let i = 0; i < N; i++) {
-        if (reach[i]) continue;
-        if (v[i] === 1) return false;
-        if (v[i] < 0) { v[i] = 0; changed = true; }
-      }
-      if (changed) continue;
-      if (!seaConnected(P, v)) return false;
-      // A cell whose landing would cut the sea in two is sea.
-      for (let i = 0; i < N; i++) {
-        if (v[i] !== -1) continue;
-        v[i] = 1;
-        const ok = seaConnected(P, v);
-        v[i] = -1;
-        if (!ok) { v[i] = 0; changed = true; }
-      }
-      if (!changed) return true;
     }
   }
 
@@ -183,8 +311,11 @@
     return isSolution(P, v);
   }
 
-  // Counts solutions up to `limit`; reports `limit` if the node budget runs out.
-  function countSolutions(P, limit, budget) {
+  // Counts solutions up to `limit`; reports `limit` if the node budget runs out. That count
+  // doesn't depend on which guess each node tries first (below `limit`, every node is visited
+  // either way), so an optional `known` answer (1 land, 0 sea) is tried first: a second
+  // answer, if there is one, then tends to turn up sooner.
+  function countSolutions(P, limit, budget, known) {
     let count = 0;
     (function search(v) {
       if (count >= limit) return;
@@ -192,7 +323,8 @@
       if (!propagate(P, v)) return;
       const i = v.indexOf(-1);
       if (i < 0) { if (isSolution(P, v)) { count++; P.solution = v; } return; }
-      for (const guess of [1, 0]) {
+      const first = known ? known[i] : 1;
+      for (const guess of [first, 1 - first]) {
         const t = v.slice();
         t[i] = guess;
         search(t);
@@ -238,12 +370,12 @@
     return !basicSolve(P);
   }
 
-  // Number one cell of every island; keep boards with one answer and the right grade.
+  // Number one cell of every island. Fresh boards from the same seeded stream are tried until
+  // one has one answer and the right grade.
   function generate(diffName, seed) {
     const { n, maxIsland, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 300; attempt++) {
+    for (;;) {
       const s = randomSolution(n, maxIsland, rng);
       if (!s) continue;
       const cells = s.size.map(() => []);
@@ -251,11 +383,9 @@
       const clue = new Int8Array(n * n);
       cells.forEach((list, k) => { clue[list[Math.floor(rng() * list.length)]] = s.size[k]; });
       const P = puzzle(n, clue);
-      if (countSolutions(P, 2, 3000) !== 1) continue;
+      if (countSolutions(P, 2, 3000, Int8Array.from(s.id, (k) => (k >= 0 ? 1 : 0))) !== 1) continue;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

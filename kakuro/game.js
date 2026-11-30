@@ -52,49 +52,251 @@
     return { n, white, runs, across, down, cells };
   }
 
-  // Narrows every run to the digit sets that still fit; false on contradiction.
-  function propagate(P, dom) {
-    for (let changed = true; changed;) {
-      changed = false;
-      for (const run of P.runs) {
-        let placed = 0, nPlaced = 0;
-        for (const i of run.cells) if (bits(dom[i]) === 1) { placed |= dom[i]; nPlaced++; }
-        if (bits(placed) !== nPlaced) return false;
-        let allowed = 0, required = ALL;
-        for (const c of COMBOS[run.cells.length][run.sum] || []) {
-          if ((c & placed) !== placed) continue;
-          let cover = 0, ok = true;
-          for (const i of run.cells) {
-            const d = dom[i] & c;
-            if (!d) { ok = false; break; }
-            cover |= d;
+  const POP = new Uint8Array(1024);
+  for (let m = 1; m < 1024; m++) POP[m] = POP[m & (m - 1)] + 1;
+
+  // Verdicts of the run rule, shared by every puzzle. The rule depends only on the run's length,
+  // its sum, and its cells' options, which for runs of 2..5 cells pack exactly into two 32-bit
+  // keys: lo holds cells 0..2 at 9 bits each, hi the shape (length and sum) then cells 3..4.
+  // Slot s is MEMO[4s..4s+3]: lo, hi, then the verdict (2 bits) and cells 0..2 afterwards, then
+  // cells 3..4 afterwards. A newer entry overwrites its slot.
+  const MEMO_BITS = 15, MEMO = new Int32Array(4 << MEMO_BITS);
+  for (let o = 1; o < MEMO.length; o += 4) MEMO[o] = -1;
+
+  // Flat typed copies of the runs and their digit sets, built once per puzzle and kept off P.
+  // Run r covers rCells[rStart[r]..rStart[r + 1]) and may use the digit sets
+  // combos[cStart[r]..cStart[r + 1]); shape[r] is (length - 2) * 46 + sum, or -1 when the run
+  // is too long to memoize.
+  const TABLES = new WeakMap();
+  function tables(P) {
+    let T = TABLES.get(P);
+    if (T) return T;
+    const R = P.runs.length, rStart = new Int16Array(R + 1), cStart = new Int16Array(R + 1), shape = new Int16Array(R), rCells = [], combos = [];
+    P.runs.forEach((run, r) => {
+      rStart[r] = rCells.length;
+      cStart[r] = combos.length;
+      rCells.push(...run.cells);
+      combos.push(...(COMBOS[run.cells.length][run.sum] || []));
+      shape[r] = run.cells.length >= 2 && run.cells.length <= 5 ? (run.cells.length - 2) * 46 + run.sum : -1;
+    });
+    rStart[R] = rCells.length;
+    cStart[R] = combos.length;
+    T = { R, rStart, cStart, shape, rCells: Int16Array.from(rCells), combos: Uint16Array.from(combos), across: P.across, down: P.down, cells: Int16Array.from(P.cells) };
+    TABLES.set(P, T);
+    return T;
+  }
+
+  // Propagation narrows queued runs until none changes; a run is queued (once at a time)
+  // whenever one of its cells changes. Each run's rule only ever removes digits, so the order
+  // runs are visited in doesn't change the fixpoint, or whether there is a contradiction. The
+  // state lives here rather than in per-puzzle closures so the engine compiles these functions
+  // once; use() points it at a puzzle's tables, and kDom is the board being narrowed.
+  let kR = 0, kStart = null, kCStart = null, kShape = null, kCells = null, kCombos = null, kAcross = null, kDown = null;
+  let kQueue = new Int16Array(64), kQueued = new Uint8Array(64), qh = 0, qn = 0, kDom = null;
+  const kFit = new Uint16Array(126);
+
+  function use(T) {
+    kR = T.R; kStart = T.rStart; kCStart = T.cStart; kShape = T.shape; kCells = T.rCells; kCombos = T.combos; kAcross = T.across; kDown = T.down;
+    if (kQueue.length < kR) { kQueue = new Int16Array(kR); kQueued = new Uint8Array(kR); }
+    qh = 0;
+  }
+
+  function push(r) {
+    if (kQueued[r]) return;
+    kQueued[r] = 1;
+    const k = qh + qn++;
+    kQueue[k < kR ? k : k - kR] = r;
+  }
+
+  // Narrows run r to the digit sets that still fit: 0 on contradiction, 2 if a second pass
+  // might narrow further, else 1. A second pass is sure to change nothing when no cell became
+  // a single digit, no hidden single was placed, and every set that fitted still fits.
+  function rule(r, a, e) {
+    let placed = 0, nPlaced = 0, any = 0;
+    for (let p = a; p < e; p++) {
+      const d = kDom[kCells[p]];
+      any |= d;
+      if (POP[d] === 1) { placed |= d; nPlaced++; }
+    }
+    if (POP[placed] !== nPlaced) return 0;
+    // A set fits if it holds every placed digit, each of its digits is still possible in some
+    // cell (so the cells' options cover it), and every cell can take one of its digits.
+    let allowed = 0, required = ALL, nFit = 0;
+    for (let q = kCStart[r], qe = kCStart[r + 1]; q < qe; q++) {
+      const c = kCombos[q];
+      if ((c & placed) !== placed || (c & ~any)) continue;
+      let p = a;
+      while (p < e && kDom[kCells[p]] & c) p++;
+      if (p < e) continue;
+      allowed |= c;
+      required &= c;
+      kFit[nFit++] = c;
+    }
+    if (!allowed) return 0;
+    const open = allowed & ~placed;
+    let self = false, again = false, left = 0;
+    for (let p = a; p < e; p++) {
+      const i = kCells[p], x = kDom[i], d = x & (POP[x] > 1 ? open : allowed);
+      if (!d) return 0;
+      left |= d;
+      if (d !== x) {
+        kDom[i] = d;
+        push(kAcross[i]);
+        push(kDown[i]);
+        self = true;
+        if (POP[d] === 1) again = true;
+      }
+    }
+    // A digit every fitting set needs, with only one cell left that can hold it.
+    for (let m = required & ~placed; m; m &= m - 1) {
+      const bit = m & -m;
+      let where = -1, count = 0;
+      for (let p = a; p < e; p++) if (kDom[kCells[p]] & bit) { where = kCells[p]; count++; }
+      if (!count) return 0;
+      if (count === 1 && kDom[where] !== bit) { kDom[where] = bit; push(kAcross[where]); push(kDown[where]); self = again = true; }
+    }
+    for (let f = 0; self && !again && f < nFit; f++) {
+      const c = kFit[f];
+      if (c & ~left) again = true;
+      for (let p = a; p < e && !again; p++) if (!(kDom[kCells[p]] & c)) again = true;
+    }
+    return again ? 2 : 1;
+  }
+
+  // rule(), looked up in MEMO when this run shape and these cell options were seen before.
+  // r stays marked as queued meanwhile, so only rule's verdict requeues it.
+  function narrow(r) {
+    const a = kStart[r], e = kStart[r + 1];
+    let lo = 0, hi = kShape[r], o = -1, res;
+    if (hi >= 0) {
+      for (let p = a, sh = 0; p < e; p++, sh += 9) {
+        const d = kDom[kCells[p]] >> 1;
+        if (sh < 27) lo |= d << sh; else hi |= d << (sh - 19);
+      }
+      o = (Math.imul(lo ^ Math.imul(hi, 0x27d4eb2d), 0x9e3779b1) >>> (32 - MEMO_BITS)) << 2;
+    }
+    if (o >= 0 && MEMO[o] === lo && MEMO[o + 1] === hi) {
+      res = MEMO[o + 2] & 3;
+      if (res) {
+        for (let p = a, w = MEMO[o + 2] >>> 2, k = 0; p < e; p++, k++) {
+          if (k === 3) w = MEMO[o + 3];
+          const i = kCells[p], d = (w & 511) << 1;
+          w >>>= 9;
+          if (kDom[i] !== d) { kDom[i] = d; push(kAcross[i]); push(kDown[i]); }
+        }
+      }
+    } else {
+      res = rule(r, a, e);
+      if (o >= 0) {
+        let w2 = res, w3 = 0;
+        if (res) {
+          for (let p = a, k = 0; p < e; p++, k++) {
+            const d = kDom[kCells[p]] >> 1;
+            if (k < 3) w2 |= d << (2 + 9 * k); else w3 |= d << (9 * (k - 3));
           }
-          if (!ok || cover !== c) continue;
-          allowed |= c;
-          required &= c;
         }
-        if (!allowed) return false;
-        for (const i of run.cells) {
-          let d = dom[i] & allowed;
-          if (bits(dom[i]) > 1) d &= ~placed;
-          if (!d) return false;
-          if (d !== dom[i]) { dom[i] = d; changed = true; }
-        }
-        // A digit every fitting set needs, with only one cell left that can hold it.
-        for (let m = required & ~placed; m; m &= m - 1) {
-          const bit = m & -m;
-          let where = -1, count = 0;
-          for (const i of run.cells) if (dom[i] & bit) { where = i; count++; }
-          if (!count) return false;
-          if (count === 1 && dom[where] !== bit) { dom[where] = bit; changed = true; }
-        }
+        MEMO[o] = lo;
+        MEMO[o + 1] = hi;
+        MEMO[o + 2] = w2;
+        MEMO[o + 3] = w3;
+      }
+    }
+    kQueued[r] = 0;
+    if (res === 2) push(r);
+    return res !== 0;
+  }
+
+  function settle() {
+    while (qn) {
+      const r = kQueue[qh];
+      qh = qh + 1 < kR ? qh + 1 : 0;
+      qn--;
+      if (!narrow(r)) {
+        for (; qn; qn--, qh = qh + 1 < kR ? qh + 1 : 0) kQueued[kQueue[qh]] = 0;
+        return false;
       }
     }
     return true;
   }
 
+  // Board b of the puzzle use() last loaded was settled before cell i changed, so only i's two
+  // runs can move first.
+  function settleFrom(b, i) {
+    kDom = b;
+    push(kAcross[i]);
+    push(kDown[i]);
+    return settle();
+  }
+
+  // Narrows every run to the digit sets that still fit; false on contradiction.
+  function propagate(P, b) {
+    use(tables(P));
+    kDom = b;
+    for (let r = 0; r < kR; r++) push(r);
+    return settle();
+  }
+
   function fresh(P) { const dom = new Uint16Array(P.n * P.n); for (const i of P.cells) dom[i] = ALL; return dom; }
-  const { basicSolve, logicSolve, findSolutions } = Gamekit.domainSolver({ propagate, fresh, cells: (P) => P.cells });
+  function solved(P, dom) { for (const i of P.cells) if (POP[dom[i]] !== 1) return false; return true; }
+
+  // Propagation alone finishes the board.
+  function basicSolve(P) { const dom = fresh(P); return propagate(P, dom) && solved(P, dom); }
+
+  // Propagation plus single-value probing ("if this were a 4..."), no guessing.
+  function logicSolve(P) {
+    const dom = fresh(P), t = new Uint16Array(dom.length);
+    if (!propagate(P, dom)) return false;
+    let progress = true;
+    while (progress && !solved(P, dom)) {
+      progress = false;
+      for (const i of P.cells) {
+        if (POP[dom[i]] === 1) continue;
+        for (let m = dom[i]; m; m &= m - 1) {
+          const bit = m & -m;
+          t.set(dom);
+          t[i] = bit;
+          if (!settleFrom(t, i)) {
+            dom[i] &= ~bit;
+            if (!settleFrom(dom, i)) return false;
+            progress = true;
+          }
+        }
+      }
+    }
+    return solved(P, dom);
+  }
+
+  // Up to `limit` solutions by search on the first smallest domain; { sols, complete },
+  // complete = false if the node budget ran out first. Children copy their parent's settled
+  // board into the next STACK buffer, set one digit, and propagate again from that cell.
+  const STACK = [];
+  function findSolutions(P, limit, budget) {
+    const { cells } = tables(P), stack = STACK, size = P.n * P.n, sols = [];
+    let ok = true;
+    if (!stack[0] || stack[0].length !== size) stack.length = 0;
+    if (!stack[0]) stack[0] = new Uint16Array(size);
+    stack[0].set(fresh(P));
+    (function search(depth, i) {
+      if (sols.length >= limit || !ok) return;
+      if (--budget < 0) { ok = false; return; }
+      const dom = stack[depth];
+      if (!(i < 0 ? propagate(P, dom) : settleFrom(dom, i))) return;
+      let best = -1, bestK = 99;
+      for (let k = 0; k < cells.length; k++) {
+        const c = POP[dom[cells[k]]];
+        if (c > 1 && c < bestK) { bestK = c; best = cells[k]; }
+      }
+      if (best < 0) { sols.push(dom.slice()); return; }
+      if (!stack[depth + 1]) stack[depth + 1] = new Uint16Array(dom.length);
+      const t = stack[depth + 1];
+      for (let m = dom[best]; m; m &= m - 1) {
+        t.set(dom);
+        t[best] = m & -m;
+        search(depth + 1, best);
+      }
+    })(0, -1);
+    return { sols, complete: ok };
+  }
 
   // Symmetric black cells, then repair: no run of length 1 or longer than maxRun, all white cells connected.
   function layout(n, density, maxRun, rng) {
@@ -196,11 +398,11 @@
     return !basicSolve(P);
   }
 
+  // Fresh boards from the same seeded stream are tried until one is unique and meets the grade.
   function generate(diffName, seed) {
     const { n, density, maxRun, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (;;) {
       let white = null;
       for (let k = 0; k < 500 && !white; k++) white = layout(n, density, maxRun, rng);
       if (!white) continue;
@@ -209,9 +411,7 @@
       const P = makeUnique(n, white, digits, rng, 60);
       if (!P) continue;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

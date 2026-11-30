@@ -4,6 +4,7 @@
 // answer from the game's own state or solves it with the game's own solver, `ok(k)` to tell
 // whether cell k is in its target state yet, and `won()`.
 // Usage (repo root): node .github/checks/play.mjs [game ...]   (CHROME_PATH overrides Chrome)
+import fs from "node:fs";
 import { startServer, launchBrowser } from "./lib.mjs";
 
 const LEVELS = ["easy", "medium", "hard"];
@@ -48,9 +49,9 @@ const PLANS = {
   },
   slitherlink: {
     plan: () => {
-      const v = (function solve(v) { if (!propagate(P, v)) return null; if (complete(v)) return isSolution(P, v) ? v : null;
-        const e = pickEdge(P, v); for (const g of [1, 0]) { const t = v.slice(); t[e] = g; const r = solve(t); if (r) return r; } return null; })(fresh(P));
-      return { steps: [...v].flatMap((x, e) => (x === 1 ? [{ cyc: '.sl-line[data-e="' + e + '"]', k: e }] : [])) };
+      const v = (function solve(v, e, g) { if (!propagate(P, v, e, g)) return null; if (complete(P, v)) return isSolution(P, v) ? v : null;
+        const f = solverFor(P).pickEdge(v); for (const h of [1, 0]) { const r = solve(v.slice(), f, h); if (r) return r; } return null; })(fresh(P));
+      return { steps: [...v.subarray(0, P.E)].flatMap((x, e) => (x === 1 ? [{ cyc: '.sl-line[data-e="' + e + '"]', k: e }] : [])) };
     },
     ok: (k) => state[k] === 1,
   },
@@ -422,7 +423,8 @@ if (!only.length || only.includes("second-look")) {
 
 // Slow generators keep today's daily board: a reload reuses it (no generating, same board), and
 // a board cached on another day is ignored.
-const CACHED = ["jigsaw-sudoku", "star-battle", "zip", "skyscrapers", "futoshiki", "nurikabe"];
+// Found by reading each game.js, so a game that turns on caching is tested without a list to update.
+const CACHED = fs.readdirSync(".").filter((d) => fs.existsSync(d + "/game.js") && /\bcache: true\b/.test(fs.readFileSync(d + "/game.js", "utf8"))).sort();
 for (const game of CACHED) {
   if (only.length && !only.includes(game)) continue;
   const ctx = await browser.createBrowserContext(), page = await ctx.newPage(), fails = [];

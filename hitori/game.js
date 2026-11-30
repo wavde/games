@@ -194,12 +194,12 @@
   }
 
   // Shaded cells copy a number from their row or column, so the Latin square underneath
-  // makes every unshaded number distinct; keep boards with one answer and the right grade.
+  // makes every unshaded number distinct. Fresh boards from the same seeded stream are tried
+  // until one has one answer and the right grade.
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 400; attempt++) {
+    for (;;) {
       const shade = randomShading(n, rng), num = latin(n, rng);
       for (let i = 0; i < n * n; i++) {
         if (!shade[i]) continue;
@@ -213,9 +213,7 @@
       const P = puzzle(n, num);
       if (countSolutions(P, 2, 20000) !== 1) continue;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

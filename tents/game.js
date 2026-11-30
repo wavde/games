@@ -153,13 +153,13 @@
   }
 
   // Scatter tents that don't touch, each with a tree on one side, until about a fifth of
-  // the field is tents; keep the first layout that grades right.
+  // the field is tents; layouts from the same seeded stream are tried until one grades right
+  // (on hard, that includes having one answer).
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
     const want = Math.round(n * n / 5);
-    let fallback = null;
-    for (let attempt = 0; attempt < 400; attempt++) {
+    for (;;) {
       const tent = new Uint8Array(n * n), tree = new Uint8Array(n * n);
       let placed = 0;
       for (const i of Gamekit.shuffle(Array.from({ length: n * n }, (_, k) => k), rng)) {
@@ -191,9 +191,7 @@
       const P = puzzle(n, tree, rows, cols);
       P.solution = tent;
       if (fits(P, grade)) return P;
-      if (!fallback && findSolutions(P, 2, 200000).sols.length === 1) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

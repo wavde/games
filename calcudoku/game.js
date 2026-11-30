@@ -157,11 +157,11 @@
     return !basicSolve(P);
   }
 
+  // Fresh boards from the same seeded stream are tried until one is unique and meets the grade.
   function generate(diffName, seed) {
     const { n, maxCage, singles, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 600; attempt++) {
+    for (;;) {
       const sol = Gamekit.latinSquare(n, rng);
       const cages = partition(n, maxCage, singles, rng).map((cells) => Object.assign({ cells }, chooseOp(cells.map((i) => sol[i]), rng)));
       const P = puzzle(n, cages);
@@ -169,9 +169,7 @@
       if (!r.complete || r.sols.length !== 1) continue;
       P.solution = sol;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

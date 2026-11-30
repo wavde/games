@@ -35,70 +35,176 @@
     return wall;
   }
 
+  // Row-run fill table for a row of w inner cells: RUNS[w][f << w | s] is every run of set bits
+  // of the row f that touches a bit of s (s a submask of f). Built once per width; 2^(2w) entries.
+  const RUNS = {};
+  function runsTable(w) {
+    if (RUNS[w]) return RUNS[w];
+    const t = new Uint16Array(1 << (2 * w));
+    for (let f = 0; f < 1 << w; f++) {
+      for (let s = f; ; s = (s - 1) & f) {
+        let out = 0;
+        for (let c = 0; c < w;) {
+          if (!((f >> c) & 1)) { c++; continue; }
+          let run = 0, hit = false;
+          for (; c < w && (f >> c) & 1; c++) { run |= 1 << c; if ((s >> c) & 1) hit = true; }
+          if (hit) out |= run;
+        }
+        t[(f << w) | s] = out;
+        if (!s) break;
+      }
+    }
+    return (RUNS[w] = t);
+  }
+
+  // SIMPLE[m] for the 3x3 block m of free cells around a cell (bit 3 * row + column, center
+  // ignored) is 1 when the block's free edge neighbours all join up through its outer ring, so
+  // blocking the center can't split the area around it.
+  const SIMPLE = new Uint8Array(512);
+  for (let m = 0; m < 512; m++) {
+    const ring = [1, 2, 5, 8, 7, 6, 3, 0].map((b) => (m >> b) & 1), run = [];
+    const start = ring.indexOf(0);
+    let id = 0;
+    if (start < 0) { SIMPLE[m] = 1; continue; }
+    for (let k = 1; k <= 8; k++) {
+      const x = (start + k) % 8;
+      if (ring[x] && !ring[(x + 7) % 8]) id++;
+      run[x] = ring[x] ? id : 0;
+    }
+    const ids = [0, 2, 4, 6].filter((x) => ring[x]).map((x) => run[x]);
+    SIMPLE[m] = ids.every((x) => x === ids[0]) ? 1 : 0;
+  }
+
   // Breadth-first search backwards from the solved position, pulling boxes instead of pushing
   // them. Every pull played forwards is a push, so a position found at depth k needs exactly
-  // k pushes to solve. Returns the deepest positions reached (within `cap` states).
+  // k pushes to solve. Returns the deepest positions reached (within `cap` states) as flat
+  // arrays: state i has sorted boxes boxes[i * B .. i * B + B) and player players[i], the
+  // smallest cell of the player's walkable area.
+  // Speed: the free cells are kept as one bit row per board row, so a flood fill is a few
+  // sweeps of table lookups, and each state keeps its area so most pulls can update it in
+  // place instead of flooding; states live in flat typed arrays and are deduplicated in an
+  // open-addressing hash of numeric keys. The states, their order, and the result are the
+  // same as a plain search with a Set of keys.
   function deepestStarts(n, wall, goals, cap) {
-    const N = n * n, D = [-n, n, -1, 1], box = new Uint8Array(N), stamp0 = new Int32Array(N), stand = new Int32Array(N);
-    let mark = 0;
-    // Flood the player's walkable area into `stamp` (or the separate `stand` array); returns its smallest cell.
-    const reach = (p, into) => {
-      const stamp = into || stamp0;
-      mark++;
-      const stack = [p];
-      stamp[p] = mark;
-      let min = p;
-      while (stack.length) {
-        const x = stack.pop();
-        if (x < min) min = x;
-        for (const d of D) {
-          const y = x + d;
-          if (stamp[y] !== mark && !wall[y] && !box[y]) { stamp[y] = mark; stack.push(y); }
-        }
-      }
-      return min;
-    };
-    const key = (bs, p) => { let k = p; for (const b of bs) k = k * N + b; return k; };
-    const seen = new Set();
-    let layer = [];
-    for (const g of goals) box[g] = 1;
+    const N = n * n, B = goals.length, w = n - 2, H = runsTable(w), D = [-n, n, -1, 1];
+    // rowOf[i] is i's row; bit[i] its bit in that row (0 on the border, which is all wall).
+    const rowOf = new Int32Array(N), bit = new Int32Array(N), free = new Int32Array(n);
     for (let i = 0; i < N; i++) {
-      if (wall[i] || box[i]) continue;
-      const p = reach(i), k = key(goals, p);
-      if (!seen.has(k)) { seen.add(k); layer.push([goals, p]); }
+      const r = Math.floor(i / n), c = i % n;
+      rowOf[i] = r;
+      if (r > 0 && c > 0 && r < n - 1 && c < n - 1) bit[i] = 1 << (c - 1);
+      if (!wall[i]) free[r] |= bit[i];
     }
-    for (const g of goals) box[g] = 0;
-    let depth = 0;
-    for (;;) {
-      const next = [];
-      for (const [bs, p] of layer) {
-        for (const b of bs) box[b] = 1;
-        reach(p, stand);
-        const mine = mark;
-        for (let k = 0; k < bs.length; k++) {
-          const b = bs[k];
-          for (const d of D) {
-            const q = b + d, r = q + d;
-            if (stand[q] !== mine || wall[r] || box[r]) continue;
-            const nb = bs.slice();
-            nb[k] = q;
-            nb.sort((x, y) => x - y);
-            box[b] = 0; box[q] = 1;
-            const np = reach(r), nk = key(nb, np);
-            box[q] = 0; box[b] = 1;
-            if (seen.has(nk)) continue;
-            seen.add(nk);
-            next.push([nb, np]);
+    // Flood the player's walkable area from p into the n bit rows out[o .. o + n); returns its
+    // smallest cell. Sweeps alternate down and up over the rows lo - 1 .. hi + 1 next to the
+    // area so far, and stop after a sweep that changes nothing.
+    const fill = (p, out, o) => {
+      for (let i = 0; i < n; i++) out[o + i] = 0;
+      let lo = rowOf[p], hi = lo;
+      out[o + lo] = H[(free[lo] << w) | bit[p]];
+      for (let down = true; ; down = !down) {
+        let changed = false;
+        if (down) {
+          for (let i = lo > 1 ? lo - 1 : 1; i <= hi + 1 && i < n - 1; i++) {
+            const x = o + i, s = ((out[x - 1] | out[x + 1]) & free[i]) | out[x];
+            if (s !== out[x]) { out[x] = H[(free[i] << w) | s]; changed = true; if (i > hi) hi = i; if (i < lo) lo = i; }
+          }
+        } else {
+          for (let i = hi < n - 2 ? hi + 1 : n - 2; i >= lo - 1 && i > 0; i--) {
+            const x = o + i, s = ((out[x - 1] | out[x + 1]) & free[i]) | out[x];
+            if (s !== out[x]) { out[x] = H[(free[i] << w) | s]; changed = true; if (i > hi) hi = i; if (i < lo) lo = i; }
           }
         }
-        for (const b of bs) box[b] = 0;
-        if (seen.size > cap) break;
+        if (!changed) break;
       }
-      if (!next.length || seen.size > cap) break;
-      layer = next;
+      const v = out[o + lo];
+      return lo * n + 32 - Math.clz32(v & -v);
+    };
+    // Seen positions, keyed by player * N^B + boxes in base N, stored as key + 1 (0 is empty);
+    // 32-bit slots when every key fits (it does for every level), halving the table's memory.
+    const slots = cap + N + 4 * B + 1;
+    let size = 1;
+    while (size < 2 * slots) size *= 2;
+    const keys = N ** (B + 1) < 4294967295 ? new Uint32Array(size) : new Float64Array(size), mask = size - 1;
+    let count = 0;
+    const add = (k) => {
+      let h = Math.imul((k >>> 0) ^ Math.imul((k / 4294967296) | 0, 0x9e3779b1), 0x85ebca6b);
+      h = (h ^ (h >>> 15)) & mask;
+      const v = k + 1;
+      for (; keys[h] !== 0; h = (h + 1) & mask) if (keys[h] === v) return false;
+      keys[h] = v;
+      count++;
+      return true;
+    };
+    // Each state's boxes, player, and walkable area (as bit rows, so it is flooded only once).
+    let curB = new Uint16Array(slots * B), curP = new Uint16Array(slots), curA = new Uint16Array(slots * n);
+    let nextB = new Uint16Array(slots * B), nextP = new Uint16Array(slots), nextA = new Uint16Array(slots * n);
+    let len = 0;
+    for (const g of goals) free[rowOf[g]] &= ~bit[g];
+    for (let i = 0; i < N; i++) {
+      if (!(free[rowOf[i]] & bit[i])) continue;
+      const p = fill(i, curA, len * n);
+      let k = p;
+      for (const g of goals) k = k * N + g;
+      if (add(k)) { curB.set(goals, len * B); curP[len++] = p; }
+    }
+    for (const g of goals) free[rowOf[g]] |= bit[g];
+    let depth = 0;
+    for (;;) {
+      let nlen = 0;
+      for (let s = 0; s < len; s++) {
+        const o = s * B, a = s * n;
+        for (let j = 0; j < B; j++) { const b = curB[o + j]; free[rowOf[b]] &= ~bit[b]; }
+        for (let k = 0; k < B; k++) {
+          const b = curB[o + k], br = rowOf[b], bb = bit[b];
+          for (let e = 0; e < 4; e++) {
+            const d = D[e], q = b + d, r = q + d, qr = rowOf[q], qb = bit[q];
+            if (!(curA[a + qr] & qb) || !(free[rowOf[r]] & bit[r])) continue;
+            free[br] |= bb; free[qr] &= ~qb;
+            // The new area is exactly the old one plus b minus q when q is simple (so the box
+            // on q cuts nothing off) and b's other free neighbours were already in the old area
+            // (so freeing b joins nothing new); otherwise flood it. Its rows are only written
+            // out if the position is new.
+            const na = nlen * n, sh = q - qr * n - 1;
+            const fast = SIMPLE[(((free[qr - 1] << 1) >> sh) & 7) | ((((free[qr] << 1) >> sh) & 7) << 3) | ((((free[qr + 1] << 1) >> sh) & 7) << 6)] === 1 &&
+              !((((bb << 1) | (bb >> 1)) & free[br] & ~curA[a + br]) | (bb & free[br - 1] & ~curA[a + br - 1]) | (bb & free[br + 1] & ~curA[a + br + 1]));
+            let np;
+            if (fast) {
+              let i = 1, v;
+              while (!(v = (curA[a + i] | (i === br ? bb : 0)) & ~(i === qr ? qb : 0))) i++;
+              np = i * n + 32 - Math.clz32(v & -v);
+            } else np = fill(r, nextA, na);
+            free[qr] |= qb; free[br] &= ~bb;
+            // The boxes with box k moved to q, kept sorted by sliding q into place.
+            const no = nlen * B;
+            for (let j = 0; j < B; j++) nextB[no + j] = curB[o + j];
+            let j = k;
+            for (; j > 0 && nextB[no + j - 1] > q; j--) nextB[no + j] = nextB[no + j - 1];
+            for (; j < B - 1 && nextB[no + j + 1] < q; j++) nextB[no + j] = nextB[no + j + 1];
+            nextB[no + j] = q;
+            let key = np;
+            for (let t = 0; t < B; t++) key = key * N + nextB[no + t];
+            if (add(key)) {
+              if (fast) {
+                for (let i = 0; i < n; i++) nextA[na + i] = curA[a + i];
+                nextA[na + br] |= bb;
+                nextA[na + qr] &= ~qb;
+              }
+              nextP[nlen++] = np;
+            }
+          }
+        }
+        for (let j = 0; j < B; j++) { const b = curB[o + j]; free[rowOf[b]] |= bit[b]; }
+        if (count > cap) break;
+      }
+      if (!nlen || count > cap) break;
+      [curB, nextB] = [nextB, curB];
+      [curP, nextP] = [nextP, curP];
+      [curA, nextA] = [nextA, curA];
+      len = nlen;
       depth++;
     }
-    return { depth, layer };
+    return { depth, size: len, boxes: curB, players: curP };
   }
 
   // Several rooms with random goals; keep the start that needs the most pushes. The player is
@@ -111,9 +217,9 @@
       const wall = room(n, walls, rng), floor = [];
       for (let i = 0; i < n * n; i++) if (!wall[i]) floor.push(i);
       const goals = Gamekit.shuffle(floor, rng).slice(0, boxes).sort((a, b) => a - b);
-      const { depth, layer } = deepestStarts(n, wall, goals, cap);
+      const { depth, size, boxes: lb, players } = deepestStarts(n, wall, goals, cap);
       if (!depth || (best && depth <= best.par)) continue;
-      const [bs, p] = layer[Math.floor(rng() * layer.length)];
+      const pick = Math.floor(rng() * size), bs = Array.from(lb.subarray(pick * boxes, pick * boxes + boxes)), p = players[pick];
       const goal = new Uint8Array(n * n);
       for (const g of goals) goal[g] = 1;
       const area = [], box = new Uint8Array(n * n), stack = [p];
@@ -278,6 +384,7 @@
     generate,
     start,
     reset: restart,
+    cache: true,
   });
   window.addEventListener("load", () => Manpage.autoOpen("sokoban"));
 })();

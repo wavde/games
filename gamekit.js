@@ -500,7 +500,7 @@
     };
   }
 
-  // ---------- Shared by the digit puzzles (calcudoku, kakuro, skyscrapers, futoshiki) ----------
+  // ---------- Shared by the digit puzzles (calcudoku, skyscrapers, futoshiki, jigsaw-sudoku) ----------
 
   const bitCount = (m) => { let k = 0; for (; m; m &= m - 1) k++; return k; };
 
@@ -525,12 +525,17 @@
   }
 
   // Solver over bitmask domains (bit d set = value d still possible), built from a game's
-  // propagate(P, dom) → false on contradiction and fresh(P) → starting domains.
+  // propagate(P, dom, cell) → false on contradiction and fresh(P) → starting domains.
+  // When `cell` is given, dom was a fixpoint of propagate before that one cell was set or
+  // narrowed, so a propagate may start from that cell alone; it is free to ignore the hint.
   // opts.cells(P) lists the cells that take values (default: every index of the domain array).
   //   basicSolve: propagation alone finishes the board.
   //   logicSolve: propagation plus single-value probing ("if this were a 4…"), no guessing.
-  //   findSolutions(P, limit, budget): up to `limit` solutions by search on the smallest domain;
-  //     { sols, complete }, complete = false if the node budget ran out first.
+  //   findSolutions(P, limit, budget, first): up to `limit` solutions by search on the smallest
+  //     domain; { sols, complete }, complete = false if the node budget ran out first. An optional
+  //     `first` (a known answer, value per cell) is tried first at each guess. That changes which
+  //     solutions turn up first, not the search tree, so "complete with exactly one solution" comes
+  //     out the same either way; a second solution just tends to show up sooner.
   function domainSolver(opts) {
     const { propagate, fresh } = opts;
     const ranges = [];
@@ -550,9 +555,9 @@
           for (let m = dom[i]; m; m &= m - 1) {
             const bit = m & -m, t = dom.slice();
             t[i] = bit;
-            if (!propagate(P, t)) {
+            if (!propagate(P, t, i)) {
               dom[i] &= ~bit;
-              if (!propagate(P, dom)) return false;
+              if (!propagate(P, dom, i)) return false;
               progress = true;
             }
           }
@@ -561,23 +566,33 @@
       return solved(P, dom);
     }
 
-    function findSolutions(P, limit, budget) {
+    function findSolutions(P, limit, budget, first) {
       const sols = [];
       let ok = true;
-      (function search(dom) {
+      (function search(dom, cell) {
         if (sols.length >= limit || !ok) return;
         if (--budget < 0) { ok = false; return; }
-        if (!propagate(P, dom)) return;
+        if (!propagate(P, dom, cell)) return;
+        // First cell with the fewest values (two is the fewest an open cell can have).
         let best = -1, bestK = 99;
         for (const i of cellsOf(P, dom)) {
-          const k = bitCount(dom[i]);
-          if (k > 1 && k < bestK) { bestK = k; best = i; }
+          const m = dom[i];
+          if (!(m & (m - 1))) continue;
+          const k = bitCount(m);
+          if (k < bestK) { bestK = k; best = i; if (k === 2) break; }
         }
         if (best < 0) { sols.push(dom); return; }
-        for (let m = dom[best]; m; m &= m - 1) {
-          const t = dom.slice();
-          t[best] = m & -m;
-          search(t);
+        // The known answer's value first (if given and still possible), then the rest from
+        // lowest up. The last guess reuses this node's array, which nothing reads after it.
+        const lead = first ? dom[best] & (1 << first[best]) : 0;
+        let rest = dom[best] & ~lead, b = lead;
+        if (!b) { b = rest & -rest; rest &= rest - 1; }
+        while (b) {
+          const t = rest ? dom.slice() : dom;
+          t[best] = b;
+          search(t, best);
+          b = rest & -rest;
+          rest &= rest - 1;
         }
       })(fresh(P));
       return { sols, complete: ok };

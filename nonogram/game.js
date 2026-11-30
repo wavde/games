@@ -104,18 +104,16 @@
     return { rows, cols };
   }
 
+  // Random grids from the same seeded stream until one can be solved line by line.
   function generate(seed) {
     const { n, density } = DIFFS[diff];
     const rng = Gamekit.mulberry32(seed);
-    for (let attempt = 0; attempt < 2000; attempt++) {
+    for (;;) {
       const s = [];
       for (let i = 0; i < n * n; i++) s.push(rng() < density ? 1 : 0);
       const { rows, cols } = cluesFor(s, n);
       if (lineSolvable(rows, cols, n)) return { s, rows, cols };
     }
-    // Practically unreachable; a full grid is always line-solvable.
-    const s = new Array(n * n).fill(1);
-    return Object.assign({ s }, cluesFor(s, n));
   }
 
   // ---------- Game ----------

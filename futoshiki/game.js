@@ -13,7 +13,6 @@
   // (r,c)-(r+1,c). sign[e]: 0 none, 1 first < second, 2 first > second.
   // Solver state: dom[i] = bitmask of values still possible for cell i (bit d = value d).
 
-  const bits = Gamekit.bitCount;
   const lo = (m) => 31 - Math.clz32(m & -m);
   const hi = (m) => 31 - Math.clz32(m);
 
@@ -45,39 +44,122 @@
     return { n, given: Int8Array.from(given), sign: Int8Array.from(sign), lines, peers, rels, full: (1 << (n + 1)) - 2 };
   }
 
-  // Singles, hidden singles, and inequality bounds until nothing changes.
-  function propagate(P, dom) {
-    const n = P.n;
-    for (;;) {
-      let changed = false;
-      for (let i = 0; i < dom.length; i++) {
+  // Flat line, peer, and sign lists plus reusable work lists for propagate. Lines and peers
+  // depend only on n; the sign lists are keyed by P.rels, so P itself stays plain data.
+  const LINES = [], RELS = new WeakMap();
+  function linesOf(n) {
+    if (LINES[n]) return LINES[n];
+    const N = n * n, line = new Int16Array(2 * n * n), cellLines = new Int16Array(N * 2), peer = new Int16Array(N * 2 * (n - 1));
+    for (let i = 0; i < N; i++) {
+      const r = Math.floor(i / n), c = i % n;
+      line[r * n + c] = i;
+      line[(n + c) * n + r] = i;
+      cellLines[2 * i] = r;
+      cellLines[2 * i + 1] = n + c;
+      let p = i * 2 * (n - 1);
+      for (let k = 0; k < n; k++) {
+        if (k !== c) peer[p++] = r * n + k;
+        if (k !== r) peer[p++] = k * n + c;
+      }
+    }
+    const work = { stack: new Int16Array(N), stacked: new Uint8Array(N), todo: new Int16Array(2 * n), queued: new Uint8Array(2 * n) };
+    return (LINES[n] = { line, cellLines, peer, ...work });
+  }
+  // For each cell, its signs as (other cell, other cell is bigger) pairs.
+  function relsOf(P) {
+    let R = RELS.get(P.rels);
+    if (R) return R;
+    const N = P.n * P.n, at = new Int32Array(N + 1);
+    for (const [a, b] of P.rels) { at[a + 1]++; at[b + 1]++; }
+    for (let i = 0; i < N; i++) at[i + 1] += at[i];
+    const other = new Int16Array(2 * P.rels.length), bigger = new Uint8Array(2 * P.rels.length), next = at.slice(0, N);
+    for (const [a, b] of P.rels) {
+      other[next[a]] = b; bigger[next[a]++] = 1;
+      other[next[b]] = a; bigger[next[b]++] = 0;
+    }
+    R = { at, other, bigger };
+    RELS.set(P.rels, R);
+    return R;
+  }
+
+  // Singles, hidden singles, and inequality bounds, to a fixpoint. Every rule only narrows
+  // domains, so the fixpoint (or contradiction) doesn't depend on the order they run in. A
+  // stack holds the cells changed but not yet looked at (clear a single from its peers, apply
+  // its signs, recheck its row and column), so nothing is rechecked unless a change can
+  // affect it. With `cell` (see Gamekit.domainSolver), only that cell has changed since the
+  // last fixpoint.
+  function propagate(P, dom, cell) {
+    const n = P.n, N = dom.length, full = P.full, np = 2 * (n - 1);
+    const { line, cellLines, peer, stack, stacked, todo, queued } = linesOf(n), { at, other, bigger } = relsOf(P);
+    let top = 0, nl = 0;
+    stacked.fill(0);
+    queued.fill(0);
+    if (cell === undefined) {
+      for (let i = 0; i < N; i++) {
         if (!dom[i]) return false;
-        if (bits(dom[i]) !== 1) continue;
-        for (const j of P.peers[i]) {
-          if (dom[j] & dom[i]) {
-            dom[j] &= ~dom[i];
-            if (!dom[j]) return false;
-            changed = true;
+        stack[top++] = i;
+        stacked[i] = 1;
+      }
+    } else {
+      if (!dom[cell]) return false;
+      stack[top++] = cell;
+      stacked[cell] = 1;
+    }
+    for (;;) {
+      if (top) {
+        const i = stack[--top];
+        stacked[i] = 0;
+        let m = dom[i];
+        if (!(m & (m - 1))) {
+          for (let p = i * np, end = p + np; p < end; p++) {
+            const j = peer[p];
+            if (!(dom[j] & m)) continue;
+            const r = dom[j] & ~m;
+            if (!r) return false;
+            dom[j] = r;
+            if (!stacked[j]) { stacked[j] = 1; stack[top++] = j; }
           }
         }
-      }
-      for (const L of P.lines) {
-        for (let d = 1; d <= n; d++) {
-          let where = -1, k = 0;
-          for (const i of L) if (dom[i] & (1 << d)) { where = i; k++; }
-          if (!k) return false;
-          if (k === 1 && dom[where] !== 1 << d) { dom[where] = 1 << d; changed = true; }
+        for (let t = at[i], end = at[i + 1]; t < end; t++) {
+          const j = other[t], o = dom[j];
+          // i < j: i stays below j's highest value and j above i's lowest; i > j the other way.
+          let ni, nj;
+          if (bigger[t]) {
+            ni = m & ((1 << hi(o)) - 1);
+            if (!ni) return false;
+            nj = o & ~((1 << (lo(ni) + 1)) - 1);
+          } else {
+            nj = o & ((1 << hi(m)) - 1);
+            if (!nj) return false;
+            ni = m & ~((1 << (lo(nj) + 1)) - 1);
+          }
+          if (!ni || !nj) return false;
+          if (nj !== o) { dom[j] = nj; if (!stacked[j]) { stacked[j] = 1; stack[top++] = j; } }
+          if (ni !== m) { dom[i] = m = ni; if (!stacked[i]) { stacked[i] = 1; stack[top++] = i; } }
         }
+        for (let t = 2 * i; t < 2 * i + 2; t++) { const u = cellLines[t]; if (!queued[u]) { queued[u] = 1; todo[nl++] = u; } }
+        continue;
       }
-      for (const [a, b] of P.rels) {
-        const na = dom[a] & ((1 << hi(dom[b])) - 1);
-        if (!na) return false;
-        if (na !== dom[a]) { dom[a] = na; changed = true; }
-        const nb = dom[b] & ~((1 << (lo(dom[a]) + 1)) - 1);
-        if (!nb) return false;
-        if (nb !== dom[b]) { dom[b] = nb; changed = true; }
+      if (!nl) return true;
+      const u = todo[--nl], base = u * n;
+      queued[u] = 0;
+      let any = 0, multi = 0, placed = 0;
+      for (let t = base; t < base + n; t++) {
+        const m = dom[line[t]];
+        multi |= any & m;
+        any |= m;
+        if (!(m & (m - 1))) placed |= m;
       }
-      if (!changed) return true;
+      if (any !== full) return false;
+      // Values held by just one cell, skipping those already settled there.
+      for (let once = any & ~multi & ~placed; once; once &= once - 1) {
+        const b = once & -once;
+        let i = -1;
+        for (let t = base; t < base + n; t++) if (dom[line[t]] & b) { i = line[t]; break; }
+        if (i < 0) return false;
+        dom[i] = b;
+        if (!stacked[i]) { stacked[i] = 1; stack[top++] = i; }
+      }
     }
   }
 
@@ -88,17 +170,18 @@
   }
   const { basicSolve, logicSolve, findSolutions } = Gamekit.domainSolver({ propagate, fresh });
 
-  function unique(P) {
-    const r = findSolutions(P, 2, 20000);
+  // `known` (the full grid) is only tried first; see Gamekit.domainSolver.
+  function unique(P, known) {
+    const r = findSolutions(P, 2, 20000, known);
     return r.complete && r.sols.length === 1;
   }
 
   // While the clue set still meets the level: easy stays solvable by propagation alone,
   // medium by look-ahead, hard just unique.
-  function keeps(P, grade) {
+  function keeps(P, grade, known) {
     if (grade === "basic") return basicSolve(P);
     if (grade === "deduce") return logicSolve(P);
-    return unique(P);
+    return unique(P, known);
   }
 
   function fits(P, grade) {
@@ -108,12 +191,12 @@
   }
 
   // Start with every given and every sign, then hide givens, then signs, while the level holds.
+  // Fresh boards from the same seeded stream are tried until one meets the grade.
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
     const E = 2 * n * (n - 1);
-    let fallback = null;
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (;;) {
       const sol = Gamekit.latinSquare(n, rng), given = Int8Array.from(sol), sign = new Int8Array(E);
       for (let e = 0; e < E; e++) {
         const [a, b] = edgeCells(n, e);
@@ -123,19 +206,17 @@
       for (const i of Gamekit.shuffle(Array.from({ length: n * n }, (_, k) => k), rng)) {
         given[i] = 0;
         const P2 = puzzle(n, given, sign);
-        if (keeps(P2, grade)) P = P2; else given[i] = sol[i];
+        if (keeps(P2, grade, sol)) P = P2; else given[i] = sol[i];
       }
       for (const e of Gamekit.shuffle(Array.from({ length: E }, (_, k) => k), rng)) {
         const saved = sign[e];
         sign[e] = 0;
         const P2 = puzzle(n, given, sign);
-        if (keeps(P2, grade)) P = P2; else sign[e] = saved;
+        if (keeps(P2, grade, sol)) P = P2; else sign[e] = saved;
       }
       P.solution = sol;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

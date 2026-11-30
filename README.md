@@ -164,8 +164,10 @@ CI (`.github/workflows/checks.yml`) runs all of these on every push and pull req
 | Check | What it proves |
 |---|---|
 | `node --check`, ESLint, html-validate | Syntax, lint rules (`no-var`, `eqeqeq`, `no-implicit-globals`, …), and valid HTML on all 45 pages. |
+| `inventory.mjs` | The hub, README, docs, manifest, page metadata, tests, and the GitHub description all agree with the games that exist (counts, sections, one entry per game), and no em or en dashes appear anywhere. |
 | `browser.mjs` | Every page loads without errors, opens its manual, and passes axe-core, fresh and with the manual open. |
 | `logic.mjs` | Every generated puzzle (3 levels × 10 seeds) has exactly one answer and meets its grade; all 2,190 banked norinori/lits boards are unique; checkers matches perft 1-9; mancala matches an independent Kalah model; the AIs only play legal moves; card, snake, breakout, morris, and hex rules hold. |
+| `perf.mjs` | Every daily puzzle builds each board in under 600 ms at every level, timed on the next 60 days of real daily seeds plus 40 random ones (a phone runs about 4x slower). |
 | `play.mjs` | Every puzzle is solved through its real UI (clicks, keys, drags) on every level; klondike is won by replaying its solver's line, three FreeCell deals by a best-first solver, and a spider near-win by dragging; New and Reset give a fresh board; every solved daily offers a well-formed share line; cached daily boards come back identical, still solvable, and are dropped the next day. |
 | `online.mjs` | Two browsers connect through the real invite and reply-code flow, play each of the ten online-capable versus games to the end with both boards identical after every move, start a new game, and handle a player leaving. |
 | `offline.mjs` | `sw.js` lists every site file, and with the server stopped the hub and every game still load from the cache. |
@@ -176,8 +178,10 @@ Run them locally from the repo root:
 npm install --prefix .github/checks --no-save eslint @eslint/js globals html-validate axe-core puppeteer-core
 .github/checks/node_modules/.bin/eslint --config .github/checks/eslint.config.mjs .
 .github/checks/node_modules/.bin/html-validate --config .github/checks/htmlvalidate.json index.html */index.html
+node .github/checks/inventory.mjs   # set GITHUB_TOKEN to avoid API rate limits
 node .github/checks/browser.mjs     # set CHROME_PATH if Chrome isn't in a standard location
 node .github/checks/logic.mjs
+node .github/checks/perf.mjs        # or name games, like play.mjs
 node .github/checks/play.mjs        # or name games: node .github/checks/play.mjs tango zip
 node .github/checks/online.mjs
 node .github/checks/offline.mjs

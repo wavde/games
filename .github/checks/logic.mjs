@@ -16,9 +16,11 @@ import { ROOT, startServer, launchBrowser } from "./lib.mjs";
 const SEEDS = 10;
 const LEVELS = ["easy", "medium", "hard"];
 // Seeds 1..n plus extras. Fast generators get a wider sweep. On hard, the queens extras used to
-// run out of attempts and fall back to a board with two answers, so they must stay unique.
+// run out of attempts and fall back to a board with two answers, and the skyscrapers extra used
+// to fall back to a board of the wrong grade, so they must stay unique and graded.
 const range = (n, ...extra) => [...Array.from({ length: n }, (_, i) => i + 1), ...extra];
 const QUEENS_RETRY_SEEDS = [2326, 5502, 8622, 8783, 8983];
+const SKYSCRAPERS_RETRY_SEEDS = [2326];
 
 // Internals to expose per game; `extra` runs inside the game's closure.
 const EXPOSE = {
@@ -562,7 +564,7 @@ const PLAN = [
   ["hitori", "graded", [LEVELS, SEEDS, "countSolutions", "fits"]],
   ["nurikabe", "graded", [LEVELS, SEEDS, "countSolutions", "fits"]],
   ["calcudoku", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
-  ["skyscrapers", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
+  ["skyscrapers", "graded", [LEVELS, range(SEEDS, ...SKYSCRAPERS_RETRY_SEEDS), "findSolutions", "fits"]],
   ["futoshiki", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
   ["tents", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],
   ["jigsaw-sudoku", "graded", [LEVELS, SEEDS, "findSolutions", "fits"]],

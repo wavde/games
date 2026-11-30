@@ -30,81 +30,199 @@
     return Object.assign({}, G, { clue: Int8Array.from(clue), clued });
   }
 
+  // A search state is one Int16Array. [0, E) holds the edge values (-1 unknown, 0 off, 1 on);
+  // after them come running counts, so no rule ever has to recount: per dot its lines and its
+  // unknown edges, and (kept up to date at the two ends of every path) the other end and the
+  // path's length; per cell its lines and its unknown edges; then the number of lines, the
+  // number of clues not yet met, and the length of the closed loop (-1 while there is none).
+  // The geometry is flattened into typed arrays once per size and kept out of P, so a cached
+  // puzzle stays small. ev: 2 dots per edge; ve/veN: up to 4 edges per dot (ascending);
+  // ce: 4 edges per cell; ec: up to 2 cells per edge (-1 if none).
+  const FLAT = {};
+  function flat(P) {
+    if (FLAT[P.n]) return FLAT[P.n];
+    const { n, E, V } = P, C = n * n;
+    const ev = new Int16Array(2 * E), ve = new Int16Array(4 * V), veN = new Uint8Array(V);
+    const ce = new Int16Array(4 * C), ec = new Int16Array(2 * E).fill(-1);
+    for (let e = 0; e < E; e++) { ev[2 * e] = P.edgeVerts[e][0]; ev[2 * e + 1] = P.edgeVerts[e][1]; }
+    for (let x = 0; x < V; x++) for (const e of P.vertEdges[x]) ve[4 * x + veN[x]++] = e;
+    for (let k = 0; k < C; k++) P.cellEdges[k].forEach((e, j) => {
+      ce[4 * k + j] = e;
+      ec[ec[2 * e] < 0 ? 2 * e : 2 * e + 1] = k;
+    });
+    const DEG = E, UNK = DEG + V, MATE = UNK + V, LEN = MATE + V, CON = LEN + V, CUNK = CON + C;
+    const TOT = CUNK + C, SIZE = TOT + 3;
+    return (FLAT[n] = {
+      ev, ve, veN, ce, ec, E, V, C, DEG, UNK, MATE, LEN, CON, CUNK, TOT, UNMET: TOT + 1, CYC: TOT + 2, SIZE,
+      q: new Int16Array(V + C), inQ: new Uint8Array(V + C), t: new Int16Array(SIZE),
+    });
+  }
+
+  function fresh(P) {
+    const F = flat(P), S = new Int16Array(F.SIZE);
+    S.fill(-1, 0, F.E);
+    for (let x = 0; x < F.V; x++) { S[F.UNK + x] = F.veN[x]; S[F.MATE + x] = x; }
+    S.fill(4, F.CUNK, F.CUNK + F.C);
+    let unmet = 0;
+    for (const k of P.clued) if (P.clue[k]) unmet++;
+    S[F.UNMET] = unmet;
+    S[F.CYC] = -1;
+    return S;
+  }
+
+  function complete(P, S) {
+    for (let e = 0; e < P.E; e++) if (S[e] < 0) return false;
+    return true;
+  }
+
+  // Applies forced edges to a fixpoint; false on contradiction. Without a seed every rule is
+  // checked; with one, S must already be at a fixpoint and only the rules around edge `seed`,
+  // set to `val` here, are rechecked. Rules:
+  //  - a clue with as many lines as it wants (or as many lines plus unknowns) fixes the rest;
+  //  - a dot with two lines has no more, and a dot with one unknown edge left takes the value
+  //    that keeps it at 0 or 2 lines;
+  //  - loop rule, once those settle: a closed loop must be the whole answer, and an edge
+  //    joining the two ends of one path is off unless switching it on would finish the puzzle.
+  // The first two are monotone, so their fixpoint doesn't depend on the order they run in.
+  function propagate(P, S, seed, val) { return solverFor(P).propagate(S, seed, val); }
+
+  // One solver per puzzle, built once and kept outside P (so P stays cacheable).
+  const SOLVERS = new WeakMap();
+  function solverFor(P) {
+    let sv = SOLVERS.get(P);
+    if (!sv) { sv = solver(P); SOLVERS.set(P, sv); }
+    return sv;
+  }
+
+  function solver(P) {
+    const { ev, ve, veN, ce, ec, q, inQ, E, V, DEG, UNK, MATE, LEN, CON, CUNK, TOT, UNMET, CYC } = flat(P);
+    const clue = P.clue, cap = q.length;
+    let S = null, qh = 0, qt = 0, qn = 0;
+    function push(i) {
+      if (inQ[i]) return;
+      inQ[i] = 1; q[qt] = i; qn++;
+      if (++qt === cap) qt = 0;
+    }
+    function fail() {
+      while (qn) { inQ[q[qh]] = 0; qn--; if (++qh === cap) qh = 0; }
+      return false;
+    }
+    // Sets edge e, updates the counts, and queues its dots and clued cells for a recheck.
+    function set(e, x) {
+      S[e] = x;
+      const a = ev[2 * e], b = ev[2 * e + 1];
+      S[UNK + a]--; S[UNK + b]--;
+      push(a); push(b);
+      if (x === 1) {
+        S[DEG + a]++; S[DEG + b]++; S[TOT]++;
+        // A dot with no line is a path of length 0 that ends at itself.
+        const A = S[MATE + a], B = S[MATE + b];
+        if (A === b) S[CYC] = S[LEN + a] + 1;
+        else {
+          const L = S[LEN + a] + S[LEN + b] + 1;
+          S[MATE + A] = B; S[MATE + B] = A; S[LEN + A] = L; S[LEN + B] = L;
+        }
+      }
+      for (let j = 2 * e; j < 2 * e + 2; j++) {
+        const k = ec[j];
+        if (k < 0) continue;
+        S[CUNK + k]--;
+        if (x === 1) {
+          const on = S[CON + k]++;
+          if (on === clue[k]) S[UNMET]++; else if (on + 1 === clue[k]) S[UNMET]--;
+        }
+        if (clue[k] >= 0) push(V + k);
+      }
+    }
+
+    function propagate(S0, seed, val) {
+      S = S0;
+      if (seed === undefined) {
+        for (let x = 0; x < V; x++) push(x);
+        for (const k of P.clued) push(V + k);
+      } else set(seed, val);
+      for (;;) {
+        while (qn) {
+          const i = q[qh];
+          inQ[i] = 0; qn--;
+          if (++qh === cap) qh = 0;
+          if (i < V) {
+            const on = S[DEG + i], unk = S[UNK + i];
+            if (on > 2 || (on === 1 && !unk)) return fail();
+            if (!unk) continue;
+            if (on === 2) {
+              for (let j = 4 * i, j1 = j + veN[i]; j < j1; j++) if (S[ve[j]] < 0) set(ve[j], 0);
+            } else if (unk === 1) {
+              for (let j = 4 * i, j1 = j + veN[i]; j < j1; j++) if (S[ve[j]] < 0) { set(ve[j], on); break; }
+            }
+          } else {
+            const k = i - V, want = clue[k], on = S[CON + k], unk = S[CUNK + k];
+            if (on > want || on + unk < want) return fail();
+            if (unk && (on === want || on + unk === want)) {
+              const x = on === want ? 0 : 1;
+              for (let j = 4 * k; j < 4 * k + 4; j++) if (S[ce[j]] < 0) set(ce[j], x);
+            }
+          }
+        }
+        // Loop rule. Here every dot has at most 2 lines and no unknown edge once it has 2, so
+        // the edges that would close a path are exactly those between a path's two ends.
+        let changed = false;
+        if (S[CYC] >= 0) {
+          if (S[TOT] !== S[CYC]) return false;
+          for (let e = 0; e < E; e++) if (S[e] < 0) { set(e, 0); changed = true; }
+        } else {
+          for (let x = 0; x < V; x++) {
+            if (S[DEG + x] !== 1) continue;
+            const y = S[MATE + x];
+            if (y < x) continue;
+            for (let j = 4 * x, j1 = j + veN[x]; j < j1; j++) {
+              const e = ve[j];
+              if (S[e] >= 0 || (ev[2 * e] ^ ev[2 * e + 1] ^ x) !== y) continue;
+              // It would finish the puzzle only if this path holds every line, the clues beside
+              // e each want exactly one more, and every other clue is already met.
+              let closes = S[LEN + x] === S[TOT], m = 0;
+              for (let h = 2 * e; closes && h < 2 * e + 2; h++) {
+                const k = ec[h];
+                if (k < 0 || clue[k] < 0) continue;
+                if (clue[k] - S[CON + k] !== 1) closes = false; else m++;
+              }
+              if (!closes || m !== S[UNMET]) { set(e, 0); changed = true; }
+            }
+          }
+        }
+        if (!changed) return true;
+      }
+    }
+
+    // Branch on an edge at a loose path end when there is one (its highest unknown edge).
+    function pickEdge(S0) {
+      let any = -1;
+      for (let x = 0; x < V; x++) {
+        if (!S0[UNK + x]) continue;
+        if (S0[DEG + x] === 1) { any = x; break; }
+        if (any < 0) any = x;
+      }
+      if (any < 0) return -1;
+      for (let j = 4 * any + veN[any] - 1; ; j--) if (S0[ve[j]] < 0) return ve[j];
+    }
+
+    return { propagate, pickEdge };
+  }
+
   function unionFind(P, v) {
     const parent = new Int16Array(P.V);
     for (let i = 0; i < P.V; i++) parent[i] = i;
     const find = (x) => { while (parent[x] !== x) x = parent[x] = parent[parent[x]]; return x; };
-    let cycle = -1;
     for (let e = 0; e < P.E; e++) {
       if (v[e] !== 1) continue;
       const a = find(P.edgeVerts[e][0]), b = find(P.edgeVerts[e][1]);
-      if (a === b) cycle = a; else parent[a] = b;
+      if (a !== b) parent[a] = b;
     }
-    return { find, cycle };
+    return find;
   }
 
-  // Would switching on `e` (and nothing else) close a loop that satisfies every clue?
-  function closesSolution(P, v, e, root, find) {
-    for (let x = 0; x < P.E; x++) if (v[x] === 1 && find(P.edgeVerts[x][0]) !== root) return false;
-    for (const k of P.clued) {
-      let on = 0;
-      for (const x of P.cellEdges[k]) if (v[x] === 1 || x === e) on++;
-      if (on !== P.clue[k]) return false;
-    }
-    return true;
-  }
-
-  // Loop rule: a closed loop must be the whole answer, and an edge joining the two ends of one
-  // path is off unless that would finish the puzzle. Returns -1 on contradiction, 1 if it changed v, else 0.
-  function loopRule(P, v) {
-    const { find, cycle } = unionFind(P, v);
-    let changed = 0;
-    if (cycle >= 0) {
-      const root = find(cycle);
-      for (let e = 0; e < P.E; e++) if (v[e] === 1 && find(P.edgeVerts[e][0]) !== root) return -1;
-      for (let e = 0; e < P.E; e++) if (v[e] < 0) { v[e] = 0; changed = 1; }
-      return changed;
-    }
-    for (let e = 0; e < P.E; e++) {
-      if (v[e] >= 0) continue;
-      const a = find(P.edgeVerts[e][0]);
-      if (a === find(P.edgeVerts[e][1]) && !closesSolution(P, v, e, a, find)) { v[e] = 0; changed = 1; }
-    }
-    return changed;
-  }
-
-  // Applies forced edges to a fixpoint; false on contradiction.
-  function propagate(P, v) {
-    for (;;) {
-      let changed = false;
-      for (const k of P.clued) {
-        const want = P.clue[k], es = P.cellEdges[k];
-        let on = 0, unk = 0;
-        for (const e of es) { if (v[e] === 1) on++; else if (v[e] < 0) unk++; }
-        if (on > want || on + unk < want) return false;
-        if (unk && (on === want || on + unk === want)) {
-          const val = on === want ? 0 : 1;
-          for (const e of es) if (v[e] < 0) v[e] = val;
-          changed = true;
-        }
-      }
-      for (let x = 0; x < P.V; x++) {
-        const es = P.vertEdges[x];
-        let on = 0, unk = 0, last = -1;
-        for (const e of es) { if (v[e] === 1) on++; else if (v[e] < 0) { unk++; last = e; } }
-        if (on > 2 || (on === 1 && !unk)) return false;
-        if (!unk) continue;
-        if (on === 2) { for (const e of es) if (v[e] < 0) v[e] = 0; changed = true; }
-        else if (unk === 1) { v[last] = on; changed = true; }
-      }
-      if (changed) continue;
-      const r = loopRule(P, v);
-      if (r < 0) return false;
-      if (!r) return true;
-    }
-  }
-
-  // Exactly one loop, every dot used 0 or 2 times, every clue met.
+  // Exactly one loop, every dot used 0 or 2 times, every clue met. v: edge values (a search
+  // state or the player's lines).
   function isSolution(P, v) {
     for (let x = 0; x < P.V; x++) {
       let d = 0;
@@ -116,7 +234,7 @@
       for (const e of P.cellEdges[k]) if (v[e] === 1) d++;
       if (d !== P.clue[k]) return false;
     }
-    const { find } = unionFind(P, v);
+    const find = unionFind(P, v);
     let root = -1;
     for (let e = 0; e < P.E; e++) {
       if (v[e] !== 1) continue;
@@ -126,64 +244,52 @@
     return root >= 0;
   }
 
-  function fresh(P) { return new Int8Array(P.E).fill(-1); }
-  function complete(v) { return !v.includes(-1); }
-
-  function basicSolve(P) { const v = fresh(P); return propagate(P, v) && complete(v) && isSolution(P, v); }
+  function basicSolve(P) { const S = fresh(P); return propagate(P, S) && complete(P, S) && isSolution(P, S); }
 
   // Deduction with single-edge probing ("if this line were drawn…"), no guessing.
   function logicSolve(P) {
-    const v = fresh(P);
-    if (!propagate(P, v)) return false;
+    const S = fresh(P), t = flat(P).t, { propagate } = solverFor(P);
+    if (!propagate(S)) return false;
     let progress = true;
-    while (progress && !complete(v)) {
+    while (progress && !complete(P, S)) {
       progress = false;
       for (let e = 0; e < P.E; e++) {
-        if (v[e] !== -1) continue;
+        if (S[e] !== -1) continue;
         for (const guess of [1, 0]) {
-          const t = v.slice();
-          t[e] = guess;
-          if (!propagate(P, t)) {
-            v[e] = 1 - guess;
-            if (!propagate(P, v)) return false;
+          t.set(S);
+          if (!propagate(t, e, guess)) {
+            if (!propagate(S, e, 1 - guess)) return false;
             progress = true;
             break;
           }
         }
       }
     }
-    return complete(v) && isSolution(P, v);
+    return complete(P, S) && isSolution(P, S);
   }
 
-  // Branch on an edge at a loose path end when there is one.
-  function pickEdge(P, v) {
-    let any = -1;
-    for (let x = 0; x < P.V; x++) {
-      let on = 0, cand = -1;
-      for (const e of P.vertEdges[x]) { if (v[e] === 1) on++; else if (v[e] < 0) cand = e; }
-      if (cand < 0) continue;
-      if (on === 1) return cand;
-      if (any < 0) any = cand;
-    }
-    return any;
-  }
-
-  // Counts solutions up to `limit`; reports `limit` if the node budget runs out.
-  function countSolutions(P, limit, budget) {
+  // Counts solutions up to `limit`; reports `limit` if the node budget runs out. The first
+  // branch works on a copy (one buffer per depth) and the second takes over the parent's state,
+  // which isn't needed after it. With `follow` (a known answer) each branch tries that answer's
+  // value first, so once it is found the search backs up into nearby boards and a second
+  // answer turns up sooner. For limit 2 the result can't depend on that order: a unique board
+  // is searched in full either way (the same tree), and a board with two answers reports 2
+  // either way.
+  function countSolutions(P, limit, budget, follow) {
+    const bufs = [], { propagate, pickEdge } = solverFor(P);
     let count = 0;
-    (function search(v) {
+    (function search(S, depth, seed, val) {
       if (count >= limit) return;
       if (--budget < 0) { count = limit; return; }
-      if (!propagate(P, v)) return;
-      const e = pickEdge(P, v);
-      if (e < 0) { if (isSolution(P, v)) count++; return; }
-      for (const guess of [1, 0]) {
-        const t = v.slice();
-        t[e] = guess;
-        search(t);
-        if (count >= limit) return;
-      }
-    })(fresh(P));
+      if (!propagate(S, seed, val)) return;
+      const e = pickEdge(S);
+      if (e < 0) { if (isSolution(P, S)) count++; return; }
+      const t = bufs[depth] || (bufs[depth] = new Int16Array(S.length));
+      const first = follow ? follow[e] : 1;
+      t.set(S);
+      search(t, depth + 1, e, first);
+      if (count < limit) search(S, depth + 1, e, 1 - first);
+    })(fresh(P), 0);
     return count;
   }
 
@@ -247,10 +353,11 @@
     return sol;
   }
 
-  function fits(P, grade) {
+  // `sol`, the loop the clues came from, only speeds up the search.
+  function fits(P, grade, sol) {
     if (grade === "basic") return basicSolve(P);
     if (grade === "deduce") return logicSolve(P);
-    return countSolutions(P, 2, 20000) === 1;
+    return countSolutions(P, 2, 20000, sol) === 1;
   }
 
   // Start fully clued, then blank numbers one at a time while the grade still holds.
@@ -263,12 +370,12 @@
       const sol = randomLoop(G, rng);
       const clue = G.cellEdges.map((es) => es.reduce((s, e) => s + sol[e], 0));
       let P = puzzle(G, clue);
-      if (!fits(P, grade)) continue;
+      if (!fits(P, grade, sol)) continue;
       for (const k of Gamekit.shuffle(Array.from({ length: n * n }, (_, i) => i), rng)) {
         const saved = clue[k];
         clue[k] = -1;
         const P2 = puzzle(G, clue);
-        if (fits(P2, grade)) P = P2; else clue[k] = saved;
+        if (fits(P2, grade, sol)) P = P2; else clue[k] = saved;
       }
       if (grade === "basic" || !basicSolve(P)) return P;
     }
@@ -402,6 +509,7 @@
     status: "Draw one closed loop.",
     generate,
     start,
+    cache: true,
     reset: () => { clear(); render(); },
   });
   window.addEventListener("load", () => Manpage.autoOpen("slitherlink"));

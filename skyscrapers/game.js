@@ -91,12 +91,12 @@
     return !basicSolve(P);
   }
 
-  // Start with every clue, then hide clues one at a time while the level still holds.
+  // Start with every clue, then hide clues one at a time while the level still holds. Fresh
+  // boards from the same seeded stream are tried until one meets the grade.
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 200; attempt++) {
+    for (;;) {
       const sol = Gamekit.latinSquare(n, rng), clue = new Int8Array(4 * n);
       for (let c = 0; c < n; c++) {
         const col = Array.from({ length: n }, (_, r) => sol[r * n + c]);
@@ -118,9 +118,7 @@
       }
       P.solution = sol;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // ---------- game ----------

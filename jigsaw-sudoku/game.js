@@ -13,39 +13,67 @@
 
   const bits = Gamekit.bitCount;
 
+  // Neighbour lists per board size, built once (callers only read them): orth(n, i) as arrays,
+  // and flat (nb[at[i]..at[i + 1]]) with reusable search buffers for the region shuffle.
+  const ORTH = [], GEO = [];
   function orth(n, i) {
-    const r = Math.floor(i / n), c = i % n, out = [];
-    if (r > 0) out.push(i - n);
-    if (r < n - 1) out.push(i + n);
-    if (c > 0) out.push(i - 1);
-    if (c < n - 1) out.push(i + 1);
-    return out;
+    if (!ORTH[n]) {
+      ORTH[n] = Array.from({ length: n * n }, (_, j) => {
+        const r = Math.floor(j / n), c = j % n, out = [];
+        if (r > 0) out.push(j - n);
+        if (r < n - 1) out.push(j + n);
+        if (c > 0) out.push(j - 1);
+        if (c < n - 1) out.push(j + 1);
+        return out;
+      });
+    }
+    return ORTH[n][i];
+  }
+  function geo(n) {
+    if (GEO[n]) return GEO[n];
+    const N = n * n, at = new Int16Array(N + 1);
+    for (let i = 0; i < N; i++) at[i + 1] = at[i] + orth(n, i).length;
+    return (GEO[n] = { at, nb: Int16Array.from(ORTH[n].flat()), seen: new Uint8Array(N), stack: new Int16Array(N) });
   }
 
-  function connected(n, reg, k) {
-    const cells = [];
-    for (let i = 0; i < reg.length; i++) if (reg[i] === k) cells.push(i);
-    const seen = new Set([cells[0]]), stack = [cells[0]];
-    while (stack.length) for (const j of orth(n, stack.pop())) if (reg[j] === k && !seen.has(j)) { seen.add(j); stack.push(j); }
-    return seen.size === cells.length;
+  // Whether region k (n cells, one of them `start`) is in one piece.
+  function connected(G, n, reg, k, start) {
+    const { at, nb, seen, stack } = G;
+    seen.fill(0);
+    seen[start] = 1;
+    stack[0] = start;
+    let top = 1, found = 1;
+    while (top) {
+      const x = stack[--top];
+      for (let t = at[x]; t < at[x + 1]; t++) {
+        const j = nb[t];
+        if (reg[j] === k && !seen[j]) { seen[j] = 1; found++; stack[top++] = j; }
+      }
+    }
+    return found === n;
   }
 
   // Start with the rows as regions, then keep trading cells across region borders (one each
   // way, so sizes stay n) whenever both regions stay in one piece.
   function regions(n, rng) {
-    const reg = new Int8Array(n * n);
-    for (let i = 0; i < n * n; i++) reg[i] = Math.floor(i / n);
-    for (let it = 0; it < n * n * 40; it++) {
-      const a = Math.floor(rng() * n * n), nb = orth(n, a).filter((j) => reg[j] !== reg[a]);
-      if (!nb.length) continue;
-      const A = reg[a], B = reg[nb[Math.floor(rng() * nb.length)]];
-      const cand = [];
-      for (let c = 0; c < n * n; c++) if (reg[c] === B && orth(n, c).some((j) => reg[j] === A && j !== a)) cand.push(c);
-      if (!cand.length) continue;
-      const c = cand[Math.floor(rng() * cand.length)];
+    const N = n * n, G = geo(n), { at, nb } = G, reg = new Int8Array(N), near = new Int16Array(4), cand = new Int16Array(N);
+    for (let i = 0; i < N; i++) reg[i] = Math.floor(i / n);
+    for (let it = 0; it < N * 40; it++) {
+      const a = Math.floor(rng() * N), A = reg[a];
+      let nbs = 0;
+      for (let t = at[a]; t < at[a + 1]; t++) if (reg[nb[t]] !== A) near[nbs++] = nb[t];
+      if (!nbs) continue;
+      const B = reg[near[Math.floor(rng() * nbs)]];
+      let cands = 0;
+      for (let c = 0; c < N; c++) {
+        if (reg[c] !== B) continue;
+        for (let t = at[c]; t < at[c + 1]; t++) { const j = nb[t]; if (reg[j] === A && j !== a) { cand[cands++] = c; break; } }
+      }
+      if (!cands) continue;
+      const c = cand[Math.floor(rng() * cands)];
       reg[a] = B;
       reg[c] = A;
-      if (!connected(n, reg, A) || !connected(n, reg, B)) { reg[a] = A; reg[c] = B; }
+      if (!connected(G, n, reg, A, c) || !connected(G, n, reg, B, a)) { reg[a] = A; reg[c] = B; }
     }
     return reg;
   }
@@ -61,30 +89,83 @@
     return { n, reg: Int8Array.from(reg), given: Int8Array.from(given), units, peers: peers.map((s) => [...s]), full: (1 << (n + 1)) - 2 };
   }
 
-  // Naked singles and hidden singles over rows, columns, and regions.
-  function propagate(P, dom) {
-    for (;;) {
-      let changed = false;
-      for (let i = 0; i < dom.length; i++) {
-        if (!dom[i]) return false;
-        if (bits(dom[i]) !== 1) continue;
-        for (const j of P.peers[i]) {
-          if (!(dom[j] & dom[i])) continue;
-          dom[j] &= ~dom[i];
-          if (!dom[j]) return false;
-          changed = true;
-        }
+  // Flat unit and peer lists plus reusable work lists for propagate, built once per layout.
+  // Keyed by P.units, which every copy of a puzzle shares, so P itself stays plain data.
+  const FAST = new WeakMap();
+  function fastOf(P) {
+    let F = FAST.get(P.units);
+    if (F) return F;
+    const n = P.n, N = n * n, U = P.units.length;
+    const unit = new Int16Array(U * n), cellUnits = new Int16Array(N * 3), k3 = new Uint8Array(N);
+    P.units.forEach((u, k) => u.forEach((i, t) => { unit[k * n + t] = i; cellUnits[i * 3 + k3[i]++] = k; }));
+    const peerAt = new Int32Array(N + 1);
+    for (let i = 0; i < N; i++) peerAt[i + 1] = peerAt[i] + P.peers[i].length;
+    const peer = new Int16Array(peerAt[N]);
+    for (let i = 0; i < N; i++) peer.set(P.peers[i], peerAt[i]);
+    F = { unit, cellUnits, peerAt, peer, single: new Int16Array(N), todo: new Int16Array(U), queued: new Uint8Array(U) };
+    FAST.set(P.units, F);
+    return F;
+  }
+
+  // Naked singles and hidden singles over rows, columns, and regions, to a fixpoint. Both
+  // rules only ever narrow domains, so the fixpoint (or contradiction) doesn't depend on the
+  // order they run in. Work lists hold just the singles still to clear from their peers and
+  // the units with a changed cell, so nothing is rechecked unless a change can affect it.
+  // With `cell` (see Gamekit.domainSolver), only that cell has changed since the last fixpoint.
+  function propagate(P, dom, cell) {
+    const { unit, cellUnits, peerAt, peer, single, todo, queued } = fastOf(P);
+    const n = P.n, N = dom.length, U = todo.length, full = P.full;
+    let ns = 0, nu = 0;
+    if (cell === undefined) {
+      for (let i = 0; i < N; i++) {
+        const m = dom[i];
+        if (!m) return false;
+        if (!(m & (m - 1))) single[ns++] = i;
       }
-      for (const u of P.units) {
-        for (let d = 1; d <= P.n; d++) {
-          let where = -1, k = 0;
-          for (const i of u) if (dom[i] & (1 << d)) { where = i; k++; }
-          if (!k) return false;
-          if (k === 1 && dom[where] !== 1 << d) { dom[where] = 1 << d; changed = true; }
-        }
-      }
-      if (!changed) return true;
+      for (let k = 0; k < U; k++) { todo[nu++] = k; queued[k] = 1; }
+    } else {
+      const m = dom[cell];
+      if (!m) return false;
+      if (!(m & (m - 1))) single[ns++] = cell;
+      queued.fill(0);
+      for (let t = cell * 3; t < cell * 3 + 3; t++) { const k = cellUnits[t]; queued[k] = 1; todo[nu++] = k; }
     }
+    while (ns || nu) {
+      if (ns) {
+        const i = single[--ns], m = dom[i];
+        for (let p = peerAt[i], end = peerAt[i + 1]; p < end; p++) {
+          const j = peer[p];
+          if (!(dom[j] & m)) continue;
+          const r = dom[j] & ~m;
+          if (!r) return false;
+          dom[j] = r;
+          if (!(r & (r - 1))) single[ns++] = j;
+          for (let t = j * 3; t < j * 3 + 3; t++) { const k = cellUnits[t]; if (!queued[k]) { queued[k] = 1; todo[nu++] = k; } }
+        }
+        continue;
+      }
+      const k = todo[--nu], base = k * n;
+      queued[k] = 0;
+      let any = 0, multi = 0, placed = 0;
+      for (let t = base; t < base + n; t++) {
+        const m = dom[unit[t]];
+        multi |= any & m;
+        any |= m;
+        if (!(m & (m - 1))) placed |= m;
+      }
+      if (any !== full) return false;
+      // Values held by just one cell, skipping those already settled there.
+      for (let once = any & ~multi & ~placed; once; once &= once - 1) {
+        const b = once & -once;
+        let i = -1;
+        for (let t = base; t < base + n; t++) if (dom[unit[t]] & b) { i = unit[t]; break; }
+        if (i < 0) return false;
+        dom[i] = b;
+        single[ns++] = i;
+        for (let t = i * 3; t < i * 3 + 3; t++) { const u = cellUnits[t]; if (!queued[u]) { queued[u] = 1; todo[nu++] = u; } }
+      }
+    }
+    return true;
   }
 
   function fresh(P) {
@@ -97,12 +178,14 @@
   // A random full grid for these regions: propagation plus search with shuffled values.
   function fill(P, rng, budget) {
     let out = null;
-    (function search(dom) {
-      if (out || --budget < 0 || !propagate(P, dom)) return;
+    (function search(dom, cell) {
+      if (out || --budget < 0 || !propagate(P, dom, cell)) return;
       let best = -1, bestK = 99;
       for (let i = 0; i < dom.length; i++) {
-        const k = bits(dom[i]);
-        if (k > 1 && k < bestK) { bestK = k; best = i; }
+        const m = dom[i];
+        if (!(m & (m - 1))) continue;
+        const k = bits(m);
+        if (k < bestK) { bestK = k; best = i; if (k === 2) break; }
       }
       if (best < 0) { out = Int8Array.from(dom, (m) => 31 - Math.clz32(m)); return; }
       const vals = [];
@@ -110,24 +193,25 @@
       for (const v of Gamekit.shuffle(vals, rng)) {
         const t = dom.slice();
         t[best] = v;
-        search(t);
+        search(t, best);
         if (out) return;
       }
     })(fresh(P));
     return out;
   }
 
-  function unique(P) {
-    const r = findSolutions(P, 2, 3000);
+  // `known` (the full grid) is only tried first; see Gamekit.domainSolver.
+  function unique(P, known) {
+    const r = findSolutions(P, 2, 3000, known);
     return r.complete && r.sols.length === 1;
   }
 
   // While the givens still meet the level: easy stays solvable by singles alone,
   // medium by look-ahead, hard just unique.
-  function keeps(P, grade) {
+  function keeps(P, grade, known) {
     if (grade === "basic") return basicSolve(P);
     if (grade === "deduce") return logicSolve(P);
-    return unique(P);
+    return unique(P, known);
   }
 
   function fits(P, grade) {
@@ -136,11 +220,11 @@
     return !basicSolve(P);
   }
 
+  // Fresh boards from the same seeded stream are tried until one is unique and meets the grade.
   function generate(diffName, seed) {
     const { n, grade } = DIFFS[diffName];
     const rng = Gamekit.mulberry32(seed);
-    let fallback = null;
-    for (let attempt = 0; attempt < 60; attempt++) {
+    for (;;) {
       const reg = regions(n, rng);
       const sol = fill(puzzle(n, reg, new Int8Array(n * n)), rng, 5000);
       if (!sol) continue;
@@ -150,13 +234,11 @@
       for (const i of Gamekit.shuffle(Array.from({ length: n * n }, (_, k) => k), rng)) {
         given[i] = 0;
         const P2 = Object.assign({}, base, { given: Int8Array.from(given) });
-        if (keeps(P2, grade)) P = P2; else given[i] = sol[i];
+        if (keeps(P2, grade, sol)) P = P2; else given[i] = sol[i];
       }
       P.solution = sol;
       if (fits(P, grade)) return P;
-      if (!fallback) fallback = P;
     }
-    return fallback;
   }
 
   // Four tints so no two touching regions share one (greedy, most-connected first).
